@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 mixin _$RestaurantsState {
 
  RestaurantsStatus get status; String get foodLabel; String? get foodTheme;/// Category photo asset name, the preview fallback when the place has none.
- String? get foodPhoto; GeoPoint? get origin; List<Restaurant> get restaurants; String? get selectedId;/// Photo URL of the selected restaurant, once fetched.
+ String? get foodPhoto; GeoPoint? get origin; List<Restaurant> get restaurants;/// The visible area [restaurants] come from, once the person moved the map;
+/// null while they are the ones within the search radius.
+ GeoArea? get area; String? get selectedId;/// Photo URL of the selected restaurant, once fetched.
  String? get photoUri; String? get errorMessage;
 /// Create a copy of RestaurantsState
 /// with the given fields replaced by the non-null parameter values.
@@ -27,16 +29,16 @@ $RestaurantsStateCopyWith<RestaurantsState> get copyWith => _$RestaurantsStateCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RestaurantsState&&(identical(other.status, status) || other.status == status)&&(identical(other.foodLabel, foodLabel) || other.foodLabel == foodLabel)&&(identical(other.foodTheme, foodTheme) || other.foodTheme == foodTheme)&&(identical(other.foodPhoto, foodPhoto) || other.foodPhoto == foodPhoto)&&(identical(other.origin, origin) || other.origin == origin)&&const DeepCollectionEquality().equals(other.restaurants, restaurants)&&(identical(other.selectedId, selectedId) || other.selectedId == selectedId)&&(identical(other.photoUri, photoUri) || other.photoUri == photoUri)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RestaurantsState&&(identical(other.status, status) || other.status == status)&&(identical(other.foodLabel, foodLabel) || other.foodLabel == foodLabel)&&(identical(other.foodTheme, foodTheme) || other.foodTheme == foodTheme)&&(identical(other.foodPhoto, foodPhoto) || other.foodPhoto == foodPhoto)&&(identical(other.origin, origin) || other.origin == origin)&&const DeepCollectionEquality().equals(other.restaurants, restaurants)&&(identical(other.area, area) || other.area == area)&&(identical(other.selectedId, selectedId) || other.selectedId == selectedId)&&(identical(other.photoUri, photoUri) || other.photoUri == photoUri)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,foodLabel,foodTheme,foodPhoto,origin,const DeepCollectionEquality().hash(restaurants),selectedId,photoUri,errorMessage);
+int get hashCode => Object.hash(runtimeType,status,foodLabel,foodTheme,foodPhoto,origin,const DeepCollectionEquality().hash(restaurants),area,selectedId,photoUri,errorMessage);
 
 @override
 String toString() {
-  return 'RestaurantsState(status: $status, foodLabel: $foodLabel, foodTheme: $foodTheme, foodPhoto: $foodPhoto, origin: $origin, restaurants: $restaurants, selectedId: $selectedId, photoUri: $photoUri, errorMessage: $errorMessage)';
+  return 'RestaurantsState(status: $status, foodLabel: $foodLabel, foodTheme: $foodTheme, foodPhoto: $foodPhoto, origin: $origin, restaurants: $restaurants, area: $area, selectedId: $selectedId, photoUri: $photoUri, errorMessage: $errorMessage)';
 }
 
 
@@ -47,11 +49,11 @@ abstract mixin class $RestaurantsStateCopyWith<$Res>  {
   factory $RestaurantsStateCopyWith(RestaurantsState value, $Res Function(RestaurantsState) _then) = _$RestaurantsStateCopyWithImpl;
 @useResult
 $Res call({
- RestaurantsStatus status, String foodLabel, String? foodTheme, String? foodPhoto, GeoPoint? origin, List<Restaurant> restaurants, String? selectedId, String? photoUri, String? errorMessage
+ RestaurantsStatus status, String foodLabel, String? foodTheme, String? foodPhoto, GeoPoint? origin, List<Restaurant> restaurants, GeoArea? area, String? selectedId, String? photoUri, String? errorMessage
 });
 
 
-$GeoPointCopyWith<$Res>? get origin;
+$GeoPointCopyWith<$Res>? get origin;$GeoAreaCopyWith<$Res>? get area;
 
 }
 /// @nodoc
@@ -64,7 +66,7 @@ class _$RestaurantsStateCopyWithImpl<$Res>
 
 /// Create a copy of RestaurantsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? foodLabel = null,Object? foodTheme = freezed,Object? foodPhoto = freezed,Object? origin = freezed,Object? restaurants = null,Object? selectedId = freezed,Object? photoUri = freezed,Object? errorMessage = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? foodLabel = null,Object? foodTheme = freezed,Object? foodPhoto = freezed,Object? origin = freezed,Object? restaurants = null,Object? area = freezed,Object? selectedId = freezed,Object? photoUri = freezed,Object? errorMessage = freezed,}) {
   return _then(_self.copyWith(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as RestaurantsStatus,foodLabel: null == foodLabel ? _self.foodLabel : foodLabel // ignore: cast_nullable_to_non_nullable
@@ -72,7 +74,8 @@ as String,foodTheme: freezed == foodTheme ? _self.foodTheme : foodTheme // ignor
 as String?,foodPhoto: freezed == foodPhoto ? _self.foodPhoto : foodPhoto // ignore: cast_nullable_to_non_nullable
 as String?,origin: freezed == origin ? _self.origin : origin // ignore: cast_nullable_to_non_nullable
 as GeoPoint?,restaurants: null == restaurants ? _self.restaurants : restaurants // ignore: cast_nullable_to_non_nullable
-as List<Restaurant>,selectedId: freezed == selectedId ? _self.selectedId : selectedId // ignore: cast_nullable_to_non_nullable
+as List<Restaurant>,area: freezed == area ? _self.area : area // ignore: cast_nullable_to_non_nullable
+as GeoArea?,selectedId: freezed == selectedId ? _self.selectedId : selectedId // ignore: cast_nullable_to_non_nullable
 as String?,photoUri: freezed == photoUri ? _self.photoUri : photoUri // ignore: cast_nullable_to_non_nullable
 as String?,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -89,6 +92,18 @@ $GeoPointCopyWith<$Res>? get origin {
 
   return $GeoPointCopyWith<$Res>(_self.origin!, (value) {
     return _then(_self.copyWith(origin: value));
+  });
+}/// Create a copy of RestaurantsState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$GeoAreaCopyWith<$Res>? get area {
+    if (_self.area == null) {
+    return null;
+  }
+
+  return $GeoAreaCopyWith<$Res>(_self.area!, (value) {
+    return _then(_self.copyWith(area: value));
   });
 }
 }
@@ -172,10 +187,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( RestaurantsStatus status,  String foodLabel,  String? foodTheme,  String? foodPhoto,  GeoPoint? origin,  List<Restaurant> restaurants,  String? selectedId,  String? photoUri,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( RestaurantsStatus status,  String foodLabel,  String? foodTheme,  String? foodPhoto,  GeoPoint? origin,  List<Restaurant> restaurants,  GeoArea? area,  String? selectedId,  String? photoUri,  String? errorMessage)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RestaurantsState() when $default != null:
-return $default(_that.status,_that.foodLabel,_that.foodTheme,_that.foodPhoto,_that.origin,_that.restaurants,_that.selectedId,_that.photoUri,_that.errorMessage);case _:
+return $default(_that.status,_that.foodLabel,_that.foodTheme,_that.foodPhoto,_that.origin,_that.restaurants,_that.area,_that.selectedId,_that.photoUri,_that.errorMessage);case _:
   return orElse();
 
 }
@@ -193,10 +208,10 @@ return $default(_that.status,_that.foodLabel,_that.foodTheme,_that.foodPhoto,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( RestaurantsStatus status,  String foodLabel,  String? foodTheme,  String? foodPhoto,  GeoPoint? origin,  List<Restaurant> restaurants,  String? selectedId,  String? photoUri,  String? errorMessage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( RestaurantsStatus status,  String foodLabel,  String? foodTheme,  String? foodPhoto,  GeoPoint? origin,  List<Restaurant> restaurants,  GeoArea? area,  String? selectedId,  String? photoUri,  String? errorMessage)  $default,) {final _that = this;
 switch (_that) {
 case _RestaurantsState():
-return $default(_that.status,_that.foodLabel,_that.foodTheme,_that.foodPhoto,_that.origin,_that.restaurants,_that.selectedId,_that.photoUri,_that.errorMessage);case _:
+return $default(_that.status,_that.foodLabel,_that.foodTheme,_that.foodPhoto,_that.origin,_that.restaurants,_that.area,_that.selectedId,_that.photoUri,_that.errorMessage);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -213,10 +228,10 @@ return $default(_that.status,_that.foodLabel,_that.foodTheme,_that.foodPhoto,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( RestaurantsStatus status,  String foodLabel,  String? foodTheme,  String? foodPhoto,  GeoPoint? origin,  List<Restaurant> restaurants,  String? selectedId,  String? photoUri,  String? errorMessage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( RestaurantsStatus status,  String foodLabel,  String? foodTheme,  String? foodPhoto,  GeoPoint? origin,  List<Restaurant> restaurants,  GeoArea? area,  String? selectedId,  String? photoUri,  String? errorMessage)?  $default,) {final _that = this;
 switch (_that) {
 case _RestaurantsState() when $default != null:
-return $default(_that.status,_that.foodLabel,_that.foodTheme,_that.foodPhoto,_that.origin,_that.restaurants,_that.selectedId,_that.photoUri,_that.errorMessage);case _:
+return $default(_that.status,_that.foodLabel,_that.foodTheme,_that.foodPhoto,_that.origin,_that.restaurants,_that.area,_that.selectedId,_that.photoUri,_that.errorMessage);case _:
   return null;
 
 }
@@ -228,7 +243,7 @@ return $default(_that.status,_that.foodLabel,_that.foodTheme,_that.foodPhoto,_th
 
 
 class _RestaurantsState extends RestaurantsState {
-  const _RestaurantsState({required this.status, this.foodLabel = '', this.foodTheme, this.foodPhoto, this.origin, final  List<Restaurant> restaurants = const [], this.selectedId, this.photoUri, this.errorMessage}): _restaurants = restaurants,super._();
+  const _RestaurantsState({required this.status, this.foodLabel = '', this.foodTheme, this.foodPhoto, this.origin, final  List<Restaurant> restaurants = const [], this.area, this.selectedId, this.photoUri, this.errorMessage}): _restaurants = restaurants,super._();
   
 
 @override final  RestaurantsStatus status;
@@ -244,6 +259,9 @@ class _RestaurantsState extends RestaurantsState {
   return EqualUnmodifiableListView(_restaurants);
 }
 
+/// The visible area [restaurants] come from, once the person moved the map;
+/// null while they are the ones within the search radius.
+@override final  GeoArea? area;
 @override final  String? selectedId;
 /// Photo URL of the selected restaurant, once fetched.
 @override final  String? photoUri;
@@ -259,16 +277,16 @@ _$RestaurantsStateCopyWith<_RestaurantsState> get copyWith => __$RestaurantsStat
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RestaurantsState&&(identical(other.status, status) || other.status == status)&&(identical(other.foodLabel, foodLabel) || other.foodLabel == foodLabel)&&(identical(other.foodTheme, foodTheme) || other.foodTheme == foodTheme)&&(identical(other.foodPhoto, foodPhoto) || other.foodPhoto == foodPhoto)&&(identical(other.origin, origin) || other.origin == origin)&&const DeepCollectionEquality().equals(other._restaurants, _restaurants)&&(identical(other.selectedId, selectedId) || other.selectedId == selectedId)&&(identical(other.photoUri, photoUri) || other.photoUri == photoUri)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RestaurantsState&&(identical(other.status, status) || other.status == status)&&(identical(other.foodLabel, foodLabel) || other.foodLabel == foodLabel)&&(identical(other.foodTheme, foodTheme) || other.foodTheme == foodTheme)&&(identical(other.foodPhoto, foodPhoto) || other.foodPhoto == foodPhoto)&&(identical(other.origin, origin) || other.origin == origin)&&const DeepCollectionEquality().equals(other._restaurants, _restaurants)&&(identical(other.area, area) || other.area == area)&&(identical(other.selectedId, selectedId) || other.selectedId == selectedId)&&(identical(other.photoUri, photoUri) || other.photoUri == photoUri)&&(identical(other.errorMessage, errorMessage) || other.errorMessage == errorMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,foodLabel,foodTheme,foodPhoto,origin,const DeepCollectionEquality().hash(_restaurants),selectedId,photoUri,errorMessage);
+int get hashCode => Object.hash(runtimeType,status,foodLabel,foodTheme,foodPhoto,origin,const DeepCollectionEquality().hash(_restaurants),area,selectedId,photoUri,errorMessage);
 
 @override
 String toString() {
-  return 'RestaurantsState(status: $status, foodLabel: $foodLabel, foodTheme: $foodTheme, foodPhoto: $foodPhoto, origin: $origin, restaurants: $restaurants, selectedId: $selectedId, photoUri: $photoUri, errorMessage: $errorMessage)';
+  return 'RestaurantsState(status: $status, foodLabel: $foodLabel, foodTheme: $foodTheme, foodPhoto: $foodPhoto, origin: $origin, restaurants: $restaurants, area: $area, selectedId: $selectedId, photoUri: $photoUri, errorMessage: $errorMessage)';
 }
 
 
@@ -279,11 +297,11 @@ abstract mixin class _$RestaurantsStateCopyWith<$Res> implements $RestaurantsSta
   factory _$RestaurantsStateCopyWith(_RestaurantsState value, $Res Function(_RestaurantsState) _then) = __$RestaurantsStateCopyWithImpl;
 @override @useResult
 $Res call({
- RestaurantsStatus status, String foodLabel, String? foodTheme, String? foodPhoto, GeoPoint? origin, List<Restaurant> restaurants, String? selectedId, String? photoUri, String? errorMessage
+ RestaurantsStatus status, String foodLabel, String? foodTheme, String? foodPhoto, GeoPoint? origin, List<Restaurant> restaurants, GeoArea? area, String? selectedId, String? photoUri, String? errorMessage
 });
 
 
-@override $GeoPointCopyWith<$Res>? get origin;
+@override $GeoPointCopyWith<$Res>? get origin;@override $GeoAreaCopyWith<$Res>? get area;
 
 }
 /// @nodoc
@@ -296,7 +314,7 @@ class __$RestaurantsStateCopyWithImpl<$Res>
 
 /// Create a copy of RestaurantsState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? foodLabel = null,Object? foodTheme = freezed,Object? foodPhoto = freezed,Object? origin = freezed,Object? restaurants = null,Object? selectedId = freezed,Object? photoUri = freezed,Object? errorMessage = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? foodLabel = null,Object? foodTheme = freezed,Object? foodPhoto = freezed,Object? origin = freezed,Object? restaurants = null,Object? area = freezed,Object? selectedId = freezed,Object? photoUri = freezed,Object? errorMessage = freezed,}) {
   return _then(_RestaurantsState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as RestaurantsStatus,foodLabel: null == foodLabel ? _self.foodLabel : foodLabel // ignore: cast_nullable_to_non_nullable
@@ -304,7 +322,8 @@ as String,foodTheme: freezed == foodTheme ? _self.foodTheme : foodTheme // ignor
 as String?,foodPhoto: freezed == foodPhoto ? _self.foodPhoto : foodPhoto // ignore: cast_nullable_to_non_nullable
 as String?,origin: freezed == origin ? _self.origin : origin // ignore: cast_nullable_to_non_nullable
 as GeoPoint?,restaurants: null == restaurants ? _self._restaurants : restaurants // ignore: cast_nullable_to_non_nullable
-as List<Restaurant>,selectedId: freezed == selectedId ? _self.selectedId : selectedId // ignore: cast_nullable_to_non_nullable
+as List<Restaurant>,area: freezed == area ? _self.area : area // ignore: cast_nullable_to_non_nullable
+as GeoArea?,selectedId: freezed == selectedId ? _self.selectedId : selectedId // ignore: cast_nullable_to_non_nullable
 as String?,photoUri: freezed == photoUri ? _self.photoUri : photoUri // ignore: cast_nullable_to_non_nullable
 as String?,errorMessage: freezed == errorMessage ? _self.errorMessage : errorMessage // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -322,6 +341,18 @@ $GeoPointCopyWith<$Res>? get origin {
 
   return $GeoPointCopyWith<$Res>(_self.origin!, (value) {
     return _then(_self.copyWith(origin: value));
+  });
+}/// Create a copy of RestaurantsState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$GeoAreaCopyWith<$Res>? get area {
+    if (_self.area == null) {
+    return null;
+  }
+
+  return $GeoAreaCopyWith<$Res>(_self.area!, (value) {
+    return _then(_self.copyWith(area: value));
   });
 }
 }

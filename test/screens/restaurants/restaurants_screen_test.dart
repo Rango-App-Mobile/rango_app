@@ -114,6 +114,42 @@ void main() {
   setUpAll(() => registerFallbackValue(_origin));
 
   group('tile map', () {
+    testWidgets('moving the map counts the area, recentering goes back', (
+      tester,
+    ) async {
+      await _pump(tester, useTileMap: true);
+      expect(find.text('7 lugares em até 10 km'), findsOneWidget);
+
+      await tester.drag(find.byType(FlutterMap), const Offset(0, 40));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('nesta área'), findsOneWidget);
+      expect(find.textContaining('até 10 km'), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('Centralizar em você'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      expect(find.text('7 lugares em até 10 km'), findsOneWidget);
+    });
+
+    testWidgets('an empty area keeps the map and the way back', (
+      tester,
+    ) async {
+      await _pump(tester, useTileMap: true);
+
+      for (var i = 0; i < 6; i++) {
+        await tester.drag(find.byType(FlutterMap), const Offset(0, 600));
+      }
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nenhum lugar nesta área'), findsOneWidget);
+      expect(find.byType(RestaurantCard), findsNothing);
+      expect(find.bySemanticsLabel('Centralizar em você'), findsOneWidget);
+    });
+
     testWidgets('is the default map', (tester) async {
       final container = ProviderContainer.test();
 
@@ -183,7 +219,7 @@ void main() {
       expect(find.text('Procurando macarrão perto de você'), findsOneWidget);
       expect(find.bySemanticsLabel('Você está aqui'), findsOneWidget);
       expect(find.bySemanticsLabel('Centralizar em você'), findsNothing);
-      expect(find.textContaining('lugares em até 3 km'), findsNothing);
+      expect(find.textContaining('lugares em até 10 km'), findsNothing);
 
       pending.complete([
         const Restaurant(
@@ -197,7 +233,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Procurando'), findsNothing);
-      expect(find.text('1 lugar em até 3 km'), findsOneWidget);
+      expect(find.text('1 lugar em até 10 km'), findsOneWidget);
     });
 
     testWidgets('shows the pins, the count chip and the nearest preview', (
@@ -206,7 +242,7 @@ void main() {
       await _pump(tester);
 
       expect(find.text('Macarrão'), findsOneWidget);
-      expect(find.text('7 lugares em até 3 km'), findsOneWidget);
+      expect(find.text('7 lugares em até 10 km'), findsOneWidget);
       expect(find.bySemanticsLabel('Centralizar em você'), findsOneWidget);
       // Nearest restaurant: balloon on the pin and the preview card.
       expect(find.text('Cantina da Nona ★ 4,6'), findsOneWidget);
@@ -292,7 +328,7 @@ void main() {
       await _pump(tester, size: const Size(375, 667));
 
       expect(tester.takeException(), isNull);
-      expect(find.text('7 lugares em até 3 km'), findsOneWidget);
+      expect(find.text('7 lugares em até 10 km'), findsOneWidget);
     });
   });
 
@@ -310,7 +346,7 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(location.currentPosition).called(2);
-      expect(find.text('7 lugares em até 3 km'), findsOneWidget);
+      expect(find.text('7 lugares em até 10 km'), findsOneWidget);
     });
 
     testWidgets('denied can open the phone settings', (tester) async {
@@ -377,7 +413,7 @@ void main() {
 
       expect(find.text('Nenhum lugar perto'), findsOneWidget);
       expect(
-        find.text('Não achamos macarrão a até 3 km de você.'),
+        find.text('Não achamos macarrão a até 10 km de você.'),
         findsOneWidget,
       );
 
@@ -425,7 +461,7 @@ void main() {
       await tester.tap(find.text('Tentar de novo'));
       await tester.pumpAndSettle();
 
-      expect(find.text('7 lugares em até 3 km'), findsOneWidget);
+      expect(find.text('7 lugares em até 10 km'), findsOneWidget);
     });
   });
 }

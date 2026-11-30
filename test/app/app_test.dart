@@ -13,8 +13,10 @@ import 'package:rango_app/core/widgets/restaurant_card.dart';
 import 'package:rango_app/data/auth_repository.dart';
 import 'package:rango_app/data/category_repository.dart';
 import 'package:rango_app/data/delivery_link_repository.dart';
+import 'package:rango_app/data/external_link_launcher.dart';
 import 'package:rango_app/data/fake_auth_repository.dart';
 import 'package:rango_app/data/fake_delivery_link_repository.dart';
+import 'package:rango_app/data/fake_external_link_launcher.dart';
 import 'package:rango_app/data/fake_history_repository.dart';
 import 'package:rango_app/data/fake_location_repository.dart';
 import 'package:rango_app/data/fake_onboarding_repository.dart';
@@ -41,6 +43,8 @@ final Finder historyTab = find.bySemanticsLabel('Histórico, aba 2 de 2');
 Future<void> pumpApp(
   WidgetTester tester, {
   List<Override> extraOverrides = const [],
+  AuthRepository? auth,
+  HistoryRepository? history,
 }) async {
   tester.view
     ..physicalSize = const Size(402, 874)
@@ -55,13 +59,15 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+        authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
         categoryRepositoryProvider.overrideWithValue(LocalCategoryRepository()),
         deckRandomProvider.overrideWithValue(InOrderRandom()),
         currentUserProvider.overrideWithValue(
           const AsyncData(AppUser(uid: 'u1', isAnonymous: false)),
         ),
-        historyRepositoryProvider.overrideWithValue(FakeHistoryRepository()),
+        historyRepositoryProvider.overrideWithValue(
+          history ?? FakeHistoryRepository(),
+        ),
         locationRepositoryProvider.overrideWithValue(
           const FakeLocationRepository(),
         ),
@@ -243,7 +249,7 @@ void main() {
       await tester.tap(seeRestaurants);
       await tester.pumpAndSettle();
 
-      expect(find.text('7 lugares em até 3 km'), findsOneWidget);
+      expect(find.text('7 lugares em até 10 km'), findsOneWidget);
       expect(find.text('Cantina da Nona'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Voltar'));
@@ -273,7 +279,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('7 lugares em até 3 km'), findsOneWidget);
+      expect(find.text('7 lugares em até 10 km'), findsOneWidget);
       expect(find.text('Cantina da Nona'), findsOneWidget);
 
       await tester.tap(find.byType(RestaurantCard));
@@ -285,6 +291,54 @@ void main() {
 
       expect(find.textContaining('Bora decidir'), findsOneWidget);
       expect(homeTab, findsOneWidget);
+    });
+
+    testWidgets('the match goes to the Histórico and the order completes it', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository();
+      await auth.signUp(name: 'A', email: 'a@b.test', password: 'secret123');
+      final history = FakeHistoryRepository(entries: const []);
+      final launcher = FakeExternalLinkLauncher();
+      await pumpApp(
+        tester,
+        auth: auth,
+        history: history,
+        extraOverrides: [
+          externalLinkLauncherProvider.overrideWithValue(launcher),
+        ],
+      );
+
+      await reachResult(tester);
+
+      final atMatch = (await history.fetchAll('u1')).single;
+      expect(atMatch.foodId, 'spaghetti');
+      expect(atMatch.restaurantName, isNull);
+
+      final seeRestaurants = find.text('Ver restaurantes perto');
+      await tester.ensureVisible(seeRestaurants);
+      await tester.pumpAndSettle();
+      await tester.tap(seeRestaurants);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(RestaurantCard));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pedir no delivery'));
+      await tester.pumpAndSettle();
+
+      final ordered = (await history.fetchAll('u1')).single;
+      expect(ordered.id, atMatch.id);
+      expect(ordered.restaurantName, 'Cantina da Nona');
+      expect(launcher.opened, hasLength(1));
+
+      final home = find.text('Voltar ao início');
+      await tester.ensureVisible(home);
+      await tester.tap(home);
+      await tester.pumpAndSettle();
+      await tester.tap(historyTab);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Seu primeiro rango'), findsNothing);
+      expect(find.text('Cantina da Nona'), findsWidgets);
     });
 
     testWidgets('Recomeçar on the result returns to Home level 1', (

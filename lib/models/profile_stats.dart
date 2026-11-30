@@ -23,17 +23,20 @@ abstract class ProfileStats with _$ProfileStats {
     final restaurantNames = <String, String>{};
     final restaurantLatestAt = <String, DateTime>{};
     for (final entry in entries) {
-      final latestAt = restaurantLatestAt[entry.restaurantId];
-      final previousName = restaurantNames[entry.restaurantId];
-      final name = entry.restaurantName.trim();
+      final restaurantId = entry.restaurantId;
+      // Decided on the food only: there is no restaurant to count.
+      if (restaurantId == null) continue;
+      final latestAt = restaurantLatestAt[restaurantId];
+      final previousName = restaurantNames[restaurantId];
+      final name = entry.restaurantName?.trim() ?? '';
       final normalizedName = name.isEmpty ? 'Restaurante indisponível' : name;
       if (latestAt == null ||
           previousName == null ||
           entry.decidedAt.isAfter(latestAt) ||
           (entry.decidedAt == latestAt &&
               normalizedName.compareTo(previousName) < 0)) {
-        restaurantLatestAt[entry.restaurantId] = entry.decidedAt;
-        restaurantNames[entry.restaurantId] = normalizedName;
+        restaurantLatestAt[restaurantId] = entry.decidedAt;
+        restaurantNames[restaurantId] = normalizedName;
       }
     }
 
@@ -62,21 +65,22 @@ abstract class ProfileStats with _$ProfileStats {
 
 String? _favoriteId(
   List<HistoryEntry> entries,
-  String Function(HistoryEntry) idOf,
+  String? Function(HistoryEntry) idOf,
   String Function(String) nameOf,
 ) {
-  if (entries.isEmpty) return null;
-
   final counts = <String, int>{};
   final latestAt = <String, DateTime>{};
   for (final entry in entries) {
     final id = idOf(entry);
+    if (id == null) continue;
     counts.update(id, (count) => count + 1, ifAbsent: () => 1);
     final latest = latestAt[id];
     if (latest == null || entry.decidedAt.isAfter(latest)) {
       latestAt[id] = entry.decidedAt;
     }
   }
+
+  if (counts.isEmpty) return null;
 
   return counts.keys.reduce((best, candidate) {
     final candidateCount = counts[candidate] ?? 0;

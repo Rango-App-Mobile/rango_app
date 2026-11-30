@@ -105,6 +105,11 @@ class FakeHistoryRepository implements HistoryRepository {
   @override
   Future<void> save(String uid, HistoryEntry entry) async {
     saved.add(entry);
-    _entries.add(entry.copyWith(id: 'saved-${saved.length}'));
+    final stored = entry.id.isEmpty
+        ? entry.copyWith(id: 'saved-${saved.length}')
+        : entry;
+    _entries
+      ..removeWhere((other) => other.id == stored.id)
+      ..add(stored);
   }
 }

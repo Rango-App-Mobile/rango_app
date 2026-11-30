@@ -110,8 +110,8 @@ class _Empty extends StatelessWidget {
             height: _emptyCardHeight,
           ),
           Text(
-            'Cada decisão aparece aqui, com a comida e o '
-            'restaurante que você escolheu.',
+            'Cada decisão aparece aqui: a comida e, quando você pedir, '
+            'o restaurante.',
             textAlign: TextAlign.center,
             style: context.textStyles.body.copyWith(
               color: context.colors.textSecondary,

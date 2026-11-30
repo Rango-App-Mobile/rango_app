@@ -4,7 +4,7 @@ import 'package:rango_app/models/restaurant.dart';
 import 'package:rango_app/models/restaurant_ranking.dart';
 
 /// Fictional restaurants around the given position, no network, whatever the
-/// food. Used when Firebase is not configured (CI, a fresh clone).
+/// food. For tests only.
 class FakeRestaurantRepository implements RestaurantRepository {
   // (name, cuisine, rating, dLat, dLng) in degrees; 0.01 deg is about 1.1 km.
   static const List<(String, String, double?, double, double)> _seed = [
@@ -15,8 +15,8 @@ class FakeRestaurantRepository implements RestaurantRepository {
     ('Sabor de Casa', 'Restaurante', null, 0.010, 0.006),
     ('Mesa Viva', 'Restaurante', 3.9, -0.012, 0.010),
     ('Empório do Chef', 'Restaurante', 4.4, 0.016, -0.012),
-    // Beyond 3 km: the ranking must cut it.
-    ('Recanto Distante', 'Restaurante', 4.8, 0.040, 0.040),
+    // Beyond 10 km: only shows when the map is moved there.
+    ('Recanto Distante', 'Restaurante', 4.8, 0.100, 0.100),
   ];
 
   @override

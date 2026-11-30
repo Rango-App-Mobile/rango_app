@@ -9,8 +9,8 @@ Firestore data model in `docs/contexto.md` §8.
 ## Repositories
 
 - Every repository has an **interface** (`abstract interface class`) and its
-  implementations: `Fake...` (in memory, the provider default until the story
-  that brings the real backend, and used by tests) and `Firestore...` /
+  implementations: `Fake...` (in memory, for
+  tests only) and `Firestore...` /
   `Places...`. ViewModels and tests depend on the interface.
 - Data that lives in the app by decision (the food list, `docs/contexto.md`
   §8) has a real `Local...` implementation instead of a `Fake...`: it is the
@@ -40,9 +40,8 @@ Firestore data model in `docs/contexto.md` §8.
   `google-services.json` / `GoogleService-Info.plist` (gitignored) and no
   `google-services` Gradle plugin. Never run `flutterfire configure`: it writes
   literal keys back (`docs/auth.md`).
-- Without the keys `main.dart` skips Firebase and runs on fakes, so a feature
-  that adds a Firestore repository also adds its fake override there. The
-  rules protect the data.
+- Without the keys `main.dart` only shows `MissingKeysApp`. It wires no fake:
+  the running app shows real data only. The rules protect the data.
 
 ## Map and restaurants
 
@@ -51,7 +50,7 @@ Firestore data model in `docs/contexto.md` §8.
   tile policy requires both. Tests never load real tiles.
 - No Google Maps or Places: they need a payment method (`docs/contexto.md` §11,
   2026-11-05). Restaurants come from Firestore (`FirestoreRestaurantRepository`,
-  filled by the sheet sync); `FakeRestaurantRepository` only without Firebase.
+  filled by the sheet sync); `FakeRestaurantRepository` is for tests only.
 - Any future call over the network has an explicit timeout, and URLs or headers
   that carry a key are never logged.
 

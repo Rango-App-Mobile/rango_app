@@ -10,6 +10,7 @@ import 'package:rango_app/data/fake_restaurant_repository.dart';
 import 'package:rango_app/data/local_category_repository.dart';
 import 'package:rango_app/data/location_repository.dart';
 import 'package:rango_app/data/restaurant_repository.dart';
+import 'package:rango_app/models/geo_area.dart';
 import 'package:rango_app/models/geo_point.dart';
 import 'package:rango_app/models/restaurant.dart';
 import 'package:rango_app/screens/restaurants/restaurants_state.dart';
@@ -111,6 +112,114 @@ void main() {
     pending.complete([_place('a')]);
     await pumpEventQueue();
     expect(read(container).status, RestaurantsStatus.ready);
+  });
+
+  group('browsing the map', () {
+    Restaurant at(String id, double lat, double meters) => Restaurant(
+      placeId: id,
+      name: 'Lugar $id',
+      location: GeoPoint(lat: lat, lng: -51.2),
+      distanceMeters: meters,
+    );
+
+    GeoArea between(double south, double north) => GeoArea(
+      southWest: GeoPoint(lat: south, lng: -51.3),
+      northEast: GeoPoint(lat: north, lng: -51.1),
+    );
+
+    setUp(() {
+      when(
+        () => restaurants.search(
+          foodId: any(named: 'foodId'),
+          near: any(named: 'near'),
+        ),
+      ).thenAnswer(
+        (_) async => [
+          at('near', -30.01, 500),
+          at('mid', -30.05, 4000),
+          at('far', -30.5, 50000),
+          at('farther', -30.58, 60000),
+        ],
+      );
+    });
+
+    test('opens with what is within 10 km', () async {
+      final (container, _) = await load();
+
+      final state = read(container);
+      expect(state.restaurants.map((r) => r.placeId), ['near', 'mid']);
+      expect(state.area, isNull);
+    });
+
+    test('shows what the visible area holds, even beyond 10 km', () async {
+      final (container, viewModel) = await load();
+      final area = between(-30.6, -30.4);
+
+      await viewModel.showArea(area);
+
+      final state = read(container);
+      expect(state.restaurants.map((r) => r.placeId), ['far', 'farther']);
+      expect(state.area, area);
+      // The old pick left the screen: the one closest to the center wins.
+      expect(state.selectedId, 'far');
+      expect(state.status, RestaurantsStatus.ready);
+    });
+
+    test('keeps the selected restaurant while it is visible', () async {
+      final (container, viewModel) = await load();
+      await viewModel.select('mid');
+
+      await viewModel.showArea(between(-30.1, -30));
+
+      expect(read(container).selectedId, 'mid');
+    });
+
+    test('an area without places selects none and stays on the map', () async {
+      final (container, viewModel) = await load();
+
+      await viewModel.showArea(between(-31.2, -31));
+
+      final state = read(container);
+      expect(state.restaurants, isEmpty);
+      expect(state.selected, isNull);
+      expect(state.status, RestaurantsStatus.ready);
+    });
+
+    test('showNearby goes back to the 10 km around the person', () async {
+      final (container, viewModel) = await load();
+      await viewModel.showArea(between(-30.6, -30.4));
+
+      await viewModel.showNearby();
+
+      final state = read(container);
+      expect(state.restaurants.map((r) => r.placeId), ['near', 'mid']);
+      expect(state.area, isNull);
+      expect(state.selectedId, 'near');
+    });
+
+    test('a map move is ignored while nothing is ready', () async {
+      final container = makeContainer();
+      final provider = restaurantsViewModelProvider('spaghetti');
+      container.listen(provider, (_, _) {});
+
+      await container.read(provider.notifier).showArea(between(-30.6, -30.4));
+
+      expect(container.read(provider).restaurants, isEmpty);
+      expect(container.read(provider).area, isNull);
+    });
+
+    test('is empty when every place is beyond 10 km', () async {
+      when(
+        () => restaurants.search(
+          foodId: any(named: 'foodId'),
+          near: any(named: 'near'),
+        ),
+      ).thenAnswer((_) async => [at('far', -30.5, 50000)]);
+
+      final (container, _) = await load();
+
+      expect(read(container).status, RestaurantsStatus.empty);
+    });
   });
 
   test('is empty when nothing is in the radius', () async {

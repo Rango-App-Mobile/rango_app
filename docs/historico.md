@@ -11,27 +11,31 @@ do histórico".
 
 ## De onde vêm as decisões (E2-S4, #13)
 
-Uma decisão é salva quando uma pessoa **com conta** toca em "Pedir no
-delivery" ou "Ligar" na tela "Opções de contato" (06). Visitante não salva nada
-e vê o estado vazio (R1).
+Uma decisão é salva quando uma pessoa **com conta** chega ao match (a comida
+que soma 3 curtidas), ainda sem restaurante. Se depois ela tocar em "Pedir no
+delivery" ou "Ligar" na tela "Opções de contato" (06), o mesmo registro ganha o
+restaurante (R6). Visitante não salva nada e vê o estado vazio (R1).
 
 | O quê | Como |
 | --- | --- |
-| Onde fica | `users/{uid}/sessions/{id automático}` no Firestore (`docs/contexto.md` §8) |
-| Campos | `foodId`, `restaurantId`, `restaurantName`, `cuisine`, `channel` (`delivery` ou `call`) e `decidedAt` (hora do servidor) |
-| Quantas vezes | Uma por abertura da tela 06: o segundo toque, ou "Ligar" depois de "Pedir", não duplica |
-| Se falhar | O pedido segue: o app não espera o servidor confirmar (offline o Firestore guarda e envia depois) e um erro na gravação é ignorado |
-| Leitura | As 100 mais recentes (`orderBy('decidedAt', descending: true).limit(100)`); paginação fica para depois. Documento com campo faltando ou errado é pulado |
+| Onde fica | `users/{uid}/sessions/{id}` no Firestore (`docs/contexto.md` §8) |
+| Campos | `foodId` e `decidedAt` (hora do servidor) sempre; `restaurantId`, `restaurantName`, `cuisine` e `channel` (`delivery` ou `call`) só depois do pedido |
+| O id | O `SwipeViewModel` cria o id no match e ele vai pela rota (`decision=`) até a tela 06, que grava por cima. Sem id (pedido a partir do detalhe do Histórico), o Firestore cria um registro novo |
+| Quantas vezes | Uma por match. Na tela 06, o segundo toque não grava de novo; pedir em outro restaurante a partir do mesmo match substitui o anterior |
+| Hora | A da última gravação: um pedido atualiza a hora da decisão |
+| Se falhar | O fluxo segue: o app não espera o servidor confirmar (offline o Firestore guarda e envia depois) e um erro na gravação é ignorado |
+| Leitura | As 100 mais recentes (`orderBy('decidedAt', descending: true).limit(100)`); paginação fica para depois. Documento sem comida, sem data ou com canal desconhecido é pulado |
 | Quando recarrega | Ao entrar, criar conta ou sair (`currentUserProvider`) e logo depois de salvar |
+| Versões antigas | O app 1.1.0 ou anterior exige restaurante e pula os registros que só têm a comida |
 
 Quem decide se a pessoa é visitante é o `historyEntriesProvider` (leitura) e o
-`RestaurantContactViewModel` (gravação); o repositório só recebe o `uid`. As
-regras do Firestore (`firestore.rules`) só deixam o próprio usuário com conta
-ler e gravar as suas sessões.
+`decisionRecorderProvider` (gravação, usado pelo `SwipeViewModel` e pelo
+`RestaurantContactViewModel`); o repositório só recebe o `uid`. As regras do
+Firestore (`firestore.rules`) só deixam o próprio usuário com conta ler e gravar
+as suas sessões.
 
-Sem as chaves do Firebase, o `main.dart` usa o `FakeHistoryRepository`, em
-memória: 9 decisões de exemplo (setembro a novembro de 2026) mais o que for
-salvo enquanto o app estiver aberto, para quem criar uma conta fake.
+O `FakeHistoryRepository`, em memória, serve só aos testes: 9 decisões de
+exemplo (setembro a novembro de 2026) mais o que for salvo.
 
 ## O que a pessoa vê
 
@@ -97,8 +101,8 @@ Top Bar de "Voltar".
 | --- | --- |
 | Food Card Expanded: comida, chip "1 nov, 12:30", foto | `HistoryDetailState.food` e `dateLabel` |
 | "O caminho até aqui": grupo → comida ("Salgado → Macarrão") | `HistoryDetailState.path`, montado pelo `parentId` da comida |
-| "Onde você pediu": restaurante e "Italiana · Moinhos de Vento" | `HistoryEntry.restaurantName` e `cuisine` |
-| "Pedir de novo" e "Ver no mapa" | Os dois vão para `/restaurants?category=<comida>` até existir a tela "Opções de contato" (06) |
+| "Onde você pediu": restaurante e "Italiana · Moinhos de Vento"; some quando não houve pedido | `HistoryEntry.restaurantName` e `cuisine` |
+| "Pedir de novo" ("Escolher onde pedir" quando não houve pedido) e "Ver no mapa" | Os dois vão para `/restaurants?category=<comida>` até existir a tela "Opções de contato" (06) |
 | Id desconhecido | "Não encontramos esse rango." com o "Voltar" |
 
 **A animação:** o card da pilha e o do detalhe estão no mesmo `Hero`
@@ -144,7 +148,9 @@ for aberto direto, sem passar pelo Histórico (deep link), ele passa pelo
 | --- | --- |
 | `test/screens/history/history_view_model_test.dart` | Ordem, comida fora do cardápio, vazio, meses (plural, singular e outro ano), data curta, o histórico de exemplo, erro; visitante vê vazio; recarrega ao criar conta e ao sair |
 | `test/data/firestore_history_repository_test.dart` | Caminho, ordem e limite da leitura; campos; documento malformado pulado; erros viram `NetworkFailure`/`UnexpectedFailure`; gravação com hora do servidor, sem esperar o servidor e sem quebrar com erro |
-| `test/screens/restaurant_contact/restaurant_contact_view_model_test.dart` | Conta salva com o canal certo (delivery e ligar); segundo toque não duplica; visitante não salva mas pede; o Histórico recarrega com a decisão nova |
+| `test/screens/swipe/swipe_view_model_test.dart` | O match salva só a comida; nada antes do match; visitante não salva |
+| `test/screens/restaurant_contact/restaurant_contact_view_model_test.dart` | Conta salva com o canal certo (delivery e ligar); o pedido completa a decisão do match; segundo toque não duplica; visitante não salva mas pede; o Histórico recarrega com a decisão nova |
+| `test/app/app_test.dart` (histórico) | Match → Histórico → pedido completa o mesmo registro |
 | `test/screens/history_detail/history_detail_view_model_test.dart` | Pronto na hora quando o Histórico já carregou; decisão, comida e grupo; data com hora e minutos com dois dígitos; aberto direto carrega e depois mostra; id desconhecido; histórico com erro |
 | `test/screens/history_detail/history_detail_screen_test.dart` | Comida, data, caminho e restaurante, sem adesivo; botões levam aos restaurantes; "Voltar"; id desconhecido; 375x667 |
 | `test/core/widgets/history_card_hero_test.dart` | A trajetória: começa e termina nos cards, primeiro sobe reto para fora da pilha, só depois cresce; na volta passa pelo ponto acima da pilha |

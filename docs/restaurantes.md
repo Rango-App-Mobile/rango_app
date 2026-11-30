@@ -6,8 +6,8 @@ permissão (Figma 09), restaurantes no mapa (Figma 08 e 05) e opções de contat
 
 **Os restaurantes são os do time.** Vêm da planilha, sincronizada com a coleção
 `restaurants` do Firestore, e o app lê só os que servem a comida do match
-(`FirestoreRestaurantRepository`). Sem o Firebase configurado (CI, clone novo),
-entram os fictícios do `FakeRestaurantRepository`.
+(`FirestoreRestaurantRepository`). Não há restaurantes de exemplo no app: os do
+`FakeRestaurantRepository` são só para os testes.
 
 As regras de produto vêm do §7 (R4 e R5), do §8 (coleção `restaurants`) e das
 decisões de 2026-11-05 no §11 de `docs/contexto.md`. Este documento explica o
@@ -19,9 +19,11 @@ porquê das escolhas de implementação; não repete o contexto.
 |---|---|---|
 | 1 | Toca "Ver restaurantes perto" no Deu match | `push('/restaurants?category=<id>')`. O `RestaurantsViewModel` acha a comida no `CategoryRepository` e mostra o mapa com o chip "Procurando <comida> perto de você" (Figma 08) |
 | 2 | — | `LocationRepository.currentPosition()` confere se a localização do celular está ligada e pede a permissão **só agora**, ao chegar na busca. Negada, o mapa dá lugar à tela 09 |
-| 3 | — | `RestaurantRepository.search(foodId:)` lê do Firestore os restaurantes ativos cujo campo `foods` contém o id da comida e passa o resultado por `RestaurantRanking.rank` (R4: até 3 km, mais perto primeiro, no máximo 20) |
-| 4 | Vê os pins (Figma 05) | O mais perto já vem selecionado: pin maior com balão "Nome ★ nota" e a prévia (Restaurant Card Row) na base. Os chips mostram a comida e "N lugares em até 3 km" |
+| 3 | — | `RestaurantRepository.search(foodId:)` lê do Firestore os restaurantes ativos cujo campo `foods` contém o id da comida e passa o resultado por `RestaurantRanking.rank` (distância a partir da pessoa, mais perto primeiro). Vêm todos os da comida; o ViewModel abre com os de até 10 km (`RestaurantRanking.nearby`, R4) |
+| 4 | Vê os pins (Figma 05) | O mais perto já vem selecionado: pin maior com balão "Nome ★ nota" e a prévia (Restaurant Card Row) na base. Os chips mostram a comida e "N lugares em até 10 km" |
 | 5 | Toca outro pin | Ele vira o selecionado (só um por vez), a prévia troca e o mapa centraliza nele. A prévia usa a foto da comida |
+| 5' | Arrasta ou dá zoom | 300 ms depois de o mapa parar, passam a aparecer os restaurantes da área visível (`showArea`) e o chip vira "N lugares nesta área" ou "Nenhum lugar nesta área". A seleção continua se ainda estiver à vista; senão vai para o mais próximo do centro, sem mover o mapa |
+| 5'' | Toca "Centralizar em você" | O mapa volta à pessoa e aos restaurantes de até 10 km (`showNearby`) |
 | 6 | Toca a prévia | `push('/restaurants/contact', extra: RestaurantContactArgs)`. O mapa continua na pilha |
 | 7 | Vê "Como você quer pedir?" (Figma 06) | O `RestaurantContactViewModel` busca, em paralelo, o telefone (campo `phone` do restaurante) e os links de delivery (`restaurants/{placeId}` no Firestore) |
 | 8 | Toca "Pedir no delivery" | R5: link do iFood → primeiro outro link → busca "<nome> delivery" no Google. Abre fora do app |
@@ -52,7 +54,7 @@ por cima: ele aparece acima da prévia, ao lado do botão de centralizar.
 
 | Regra | Onde é garantida | Por quê ali |
 |---|---|---|
-| R4: até 3 km, mais perto primeiro, no máximo 20 | `RestaurantRanking.rank` (`lib/models/`) | Teste unitário instantâneo; vale para o Firestore e para o fake |
+| R4: até 10 km ao abrir, área visível ao navegar, mais perto primeiro | `RestaurantRanking` e `GeoArea` (`lib/models/`), usados pelo `RestaurantsViewModel` | Teste unitário instantâneo; vale para o Firestore e para o fake |
 | O mais perto abre selecionado | `RestaurantsViewModel` | Estado da tela |
 | R5: iFood → outros → Google, só `https` | `deliveryUriFor` (`lib/models/delivery_links.dart`) | Regra pura; a tela só abre a `Uri` pronta |
 | Só `https` e `tel` saem do app | `ExternalLinkLauncher` (`lib/data/`) | Última barreira antes do `url_launcher`, mesmo que a regra acima mude |
@@ -68,7 +70,7 @@ por cima: ele aparece acima da prévia, ao lado do botão de centralizar.
 | Localização do celular desligada | `LocationServiceDisabledFailure` | "Sua localização está desligada", com "Abrir ajustes de localização" |
 | GPS não respondeu em 10 s | `UnexpectedFailure` | Erro com "Tentar de novo" e "Voltar ao início" |
 | Sem rede para baixar o mapa | — | Os pins aparecem sobre o fundo liso; o mapa volta quando a rede voltar |
-| Nenhum lugar a até 3 km | — | "Nenhum lugar perto", com "Tentar de novo" e "Voltar ao início" |
+| Nenhum lugar a até 10 km | — | "Nenhum lugar perto", com "Tentar de novo" e "Voltar ao início" |
 | Falha ao ler o Firestore | — (o repositório devolve `null`) | Nada: "Pedir no delivery" cai na busca no Google |
 | Falha ao buscar telefone ou foto | — | "Ligar" some; o card usa a cor da comida |
 | O celular não abre o link | — | SnackBar "Não deu para abrir. Tente de novo." |
@@ -90,8 +92,7 @@ chama o `pod install` sozinho.
 
 Cadastrados à mão no console, um documento por restaurante, com o `placeId` do
 restaurante como id. Os restaurantes da planilha já trazem esse campo, gravado pela
-sincronização (abaixo); o cadastro à mão serve para testar com os fictícios
-(`fake-0`, `fake-1` etc.):
+sincronização (abaixo):
 
 ```
 restaurants/{placeId}
@@ -119,8 +120,8 @@ botão.
   cardápio, `LocalCategoryRepository`), até 500 documentos, com timeout de 10 s.
 - Descarta no celular os inativos (`active` diferente de `true`) e os sem nome
   ou posição, e passa o resto por `RestaurantRanking.rank` (R4).
-- Lê tudo da comida e corta os 3 km no celular: serve para uma região com
-  algumas dezenas de lugares. Se a base crescer, a troca é uma consulta por
+- Lê tudo da comida e filtra no celular, por isso navegar no mapa não faz
+  leituras novas: serve para uma região com algumas centenas de lugares. Se a base crescer, a troca é uma consulta por
   geohash.
 - Sem rede ou com o Firestore fora (`unavailable`, timeout): `NetworkFailure`,
   a tela de erro com "Tentar de novo". Outro erro: `UnexpectedFailure`.
@@ -184,15 +185,15 @@ leitores. Se a chave vazar, apague-a no console e crie outra.
 
 | Arquivo | O que cobre |
 |---|---|
-| `test/models/geo_point_test.dart`, `restaurant_ranking_test.dart`, `delivery_links_test.dart` | Distância, R4 (corte em 3 km, ordem, limite de 20) e R5 (ordem e só `https`) |
+| `test/models/geo_point_test.dart`, `restaurant_ranking_test.dart`, `delivery_links_test.dart` | Distância, R4 (10 km, área visível, ordem) e R5 (ordem e só `https`) |
 | `test/data/geolocator_location_repository_test.dart` | Serviço desligado, permissão concedida, negada, negada para sempre, timeout do GPS, ajustes |
 | `test/data/firestore_restaurant_repository_test.dart` | Consulta por comida, conversão do documento, corte dos inativos e incompletos, R4, nota inteira ou nula, telefone, erros e timeout viram `Failure` |
 | `test/data/firestore_delivery_link_repository_test.dart` | Leitura de `restaurants/{id}`, campos parciais, formatos inválidos, erro e timeout viram `null` |
 | `test/data/external_link_launcher_test.dart` | Só `https` e `tel` saem do app |
-| `test/data/fake_*_repository_test.dart` | Os fakes que rodam sem chave |
+| `test/data/fake_*_repository_test.dart` | Os fakes usados nos testes |
 | `test/core/widgets/restaurant_card_test.dart`, `test/core/format/restaurant_format_test.dart` | Restaurant Card (Vertical e Row), chips, semântica, 375×667; formato de nota e distância |
 | `test/screens/restaurants/` | ViewModel (estados, seleção, foto, ajustes) e tela (chip de busca, pins, troca de seleção, prévia → contato, recentralizar, crédito do mapa, 09, vazio, erro, 375×667), Map Pin |
-| `test/screens/restaurants/widgets/osm_restaurant_map_test.dart` | Mapa real sem rede: um pin por restaurante, toque, balão só no selecionado, ponta do pin na coordenada, centralizar, mapa desenhado sem posição, identificação do app e URL do servidor |
+| `test/screens/restaurants/widgets/osm_restaurant_map_test.dart` | Mapa real sem rede: um pin por restaurante, toque, balão só no selecionado, ponta do pin na coordenada, centralizar, área visível informada depois de a pessoa mover o mapa, mapa desenhado sem posição, identificação do app e URL do servidor |
 | `test/screens/restaurant_contact/` | ViewModel (iFood, outros, Google, telefone) e tela (botões, "Ligar" sem telefone, sem "Abrir no mapa" nem histórico, voltar, 375×667) |
 | `test/app/app_test.dart` | Fluxo swipe → Deu match → mapa → contato com os fakes |
 | `test/restaurant_sync_test.mjs` | Leitura da planilha (nota, telefone, posição, links, comidas, correção, linhas inválidas), ids das comidas iguais aos do cardápio, o que gravar ou desativar, e parada sem alterações quando a planilha está quebrada. Roda com `node --test` |

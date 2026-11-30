@@ -9,8 +9,7 @@ abstract interface class DeliveryLinkRepository {
   Future<DeliveryLinks?> linksFor(String placeId);
 }
 
-/// Real Firestore by default; `main.dart` swaps in the fake when Firebase is
-/// not configured, and tests override this provider.
+/// Real Firestore by default; tests override this provider.
 final deliveryLinkRepositoryProvider = Provider<DeliveryLinkRepository>(
   (ref) => FirestoreDeliveryLinkRepository(FirebaseFirestore.instance),
 );

@@ -7,22 +7,16 @@ void main() {
   const near = GeoPoint(lat: -30.0277, lng: -51.2287);
   final repository = FakeRestaurantRepository();
 
-  test('search ranks nearest first, all within 3 km', () async {
+  test('search returns every place, nearest first', () async {
     final result = await repository.search(foodId: 'spaghetti', near: near);
 
-    expect(result, isNotEmpty);
-    expect(
-      result.map((r) => r.distanceMeters),
-      everyElement(lessThanOrEqualTo(RestaurantRanking.searchRadiusMeters)),
-    );
     final distances = result.map((r) => r.distanceMeters).toList();
     expect(distances, [...distances]..sort());
-  });
-
-  test('search cuts the place beyond 3 km', () async {
-    final result = await repository.search(foodId: 'spaghetti', near: near);
-
-    expect(result.map((r) => r.name), isNot(contains('Recanto Distante')));
+    expect(result.last.name, 'Recanto Distante');
+    expect(
+      RestaurantRanking.nearby(result).map((r) => r.name),
+      isNot(contains('Recanto Distante')),
+    );
   });
 
   test('search is deterministic', () async {

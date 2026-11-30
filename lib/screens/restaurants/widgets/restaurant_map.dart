@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rango_app/models/geo_area.dart';
 import 'package:rango_app/models/geo_point.dart';
 import 'package:rango_app/models/restaurant.dart';
 import 'package:rango_app/screens/restaurants/widgets/drawn_restaurant_map.dart';
@@ -25,6 +26,8 @@ class RestaurantMap extends ConsumerWidget {
     required this.onSelect,
     this.origin,
     this.recenterTick = 0,
+    this.area,
+    this.onAreaChanged,
     super.key,
   });
 
@@ -34,6 +37,14 @@ class RestaurantMap extends ConsumerWidget {
   final String? foodTheme;
   final ValueChanged<String> onSelect;
   final int recenterTick;
+
+  /// The area [restaurants] were filtered by; a selection that changes along
+  /// with it does not move the camera.
+  final GeoArea? area;
+
+  /// Called with the visible area once the person's own moving of the map
+  /// settles. Only the tile map moves.
+  final ValueChanged<GeoArea>? onAreaChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,6 +56,8 @@ class RestaurantMap extends ConsumerWidget {
         foodTheme: foodTheme,
         onSelect: onSelect,
         recenterTick: recenterTick,
+        area: area,
+        onAreaChanged: onAreaChanged,
         createTileProvider: ref.watch(tileProviderFactoryProvider),
       );
     }

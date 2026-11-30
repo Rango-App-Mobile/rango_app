@@ -14,9 +14,10 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$HistoryEntry {
 
-/// Assigned by the repository when saved; ignored by `save`.
+/// Empty for a decision not saved yet: the repository picks one.
  String get id;/// Id of the `FoodCategory` that won the session, e.g. "spaghetti".
- String get foodId; String get restaurantId; String get restaurantName; OrderChannel get channel; DateTime get decidedAt;/// Kind of place and neighborhood, e.g. "Italiana · Moinhos de Vento".
+ String get foodId; DateTime get decidedAt;/// The three below are null until the person orders or calls.
+ String? get restaurantId; String? get restaurantName; OrderChannel? get channel;/// Kind of place and neighborhood, e.g. "Italiana · Moinhos de Vento".
  String? get cuisine;
 /// Create a copy of HistoryEntry
 /// with the given fields replaced by the non-null parameter values.
@@ -28,16 +29,16 @@ $HistoryEntryCopyWith<HistoryEntry> get copyWith => _$HistoryEntryCopyWithImpl<H
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HistoryEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.foodId, foodId) || other.foodId == foodId)&&(identical(other.restaurantId, restaurantId) || other.restaurantId == restaurantId)&&(identical(other.restaurantName, restaurantName) || other.restaurantName == restaurantName)&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.decidedAt, decidedAt) || other.decidedAt == decidedAt)&&(identical(other.cuisine, cuisine) || other.cuisine == cuisine));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HistoryEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.foodId, foodId) || other.foodId == foodId)&&(identical(other.decidedAt, decidedAt) || other.decidedAt == decidedAt)&&(identical(other.restaurantId, restaurantId) || other.restaurantId == restaurantId)&&(identical(other.restaurantName, restaurantName) || other.restaurantName == restaurantName)&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.cuisine, cuisine) || other.cuisine == cuisine));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,foodId,restaurantId,restaurantName,channel,decidedAt,cuisine);
+int get hashCode => Object.hash(runtimeType,id,foodId,decidedAt,restaurantId,restaurantName,channel,cuisine);
 
 @override
 String toString() {
-  return 'HistoryEntry(id: $id, foodId: $foodId, restaurantId: $restaurantId, restaurantName: $restaurantName, channel: $channel, decidedAt: $decidedAt, cuisine: $cuisine)';
+  return 'HistoryEntry(id: $id, foodId: $foodId, decidedAt: $decidedAt, restaurantId: $restaurantId, restaurantName: $restaurantName, channel: $channel, cuisine: $cuisine)';
 }
 
 
@@ -48,7 +49,7 @@ abstract mixin class $HistoryEntryCopyWith<$Res>  {
   factory $HistoryEntryCopyWith(HistoryEntry value, $Res Function(HistoryEntry) _then) = _$HistoryEntryCopyWithImpl;
 @useResult
 $Res call({
- String id, String foodId, String restaurantId, String restaurantName, OrderChannel channel, DateTime decidedAt, String? cuisine
+ String id, String foodId, DateTime decidedAt, String? restaurantId, String? restaurantName, OrderChannel? channel, String? cuisine
 });
 
 
@@ -65,15 +66,15 @@ class _$HistoryEntryCopyWithImpl<$Res>
 
 /// Create a copy of HistoryEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? foodId = null,Object? restaurantId = null,Object? restaurantName = null,Object? channel = null,Object? decidedAt = null,Object? cuisine = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? foodId = null,Object? decidedAt = null,Object? restaurantId = freezed,Object? restaurantName = freezed,Object? channel = freezed,Object? cuisine = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,foodId: null == foodId ? _self.foodId : foodId // ignore: cast_nullable_to_non_nullable
-as String,restaurantId: null == restaurantId ? _self.restaurantId : restaurantId // ignore: cast_nullable_to_non_nullable
-as String,restaurantName: null == restaurantName ? _self.restaurantName : restaurantName // ignore: cast_nullable_to_non_nullable
-as String,channel: null == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
-as OrderChannel,decidedAt: null == decidedAt ? _self.decidedAt : decidedAt // ignore: cast_nullable_to_non_nullable
-as DateTime,cuisine: freezed == cuisine ? _self.cuisine : cuisine // ignore: cast_nullable_to_non_nullable
+as String,decidedAt: null == decidedAt ? _self.decidedAt : decidedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,restaurantId: freezed == restaurantId ? _self.restaurantId : restaurantId // ignore: cast_nullable_to_non_nullable
+as String?,restaurantName: freezed == restaurantName ? _self.restaurantName : restaurantName // ignore: cast_nullable_to_non_nullable
+as String?,channel: freezed == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
+as OrderChannel?,cuisine: freezed == cuisine ? _self.cuisine : cuisine // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -159,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String foodId,  String restaurantId,  String restaurantName,  OrderChannel channel,  DateTime decidedAt,  String? cuisine)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String foodId,  DateTime decidedAt,  String? restaurantId,  String? restaurantName,  OrderChannel? channel,  String? cuisine)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HistoryEntry() when $default != null:
-return $default(_that.id,_that.foodId,_that.restaurantId,_that.restaurantName,_that.channel,_that.decidedAt,_that.cuisine);case _:
+return $default(_that.id,_that.foodId,_that.decidedAt,_that.restaurantId,_that.restaurantName,_that.channel,_that.cuisine);case _:
   return orElse();
 
 }
@@ -180,10 +181,10 @@ return $default(_that.id,_that.foodId,_that.restaurantId,_that.restaurantName,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String foodId,  String restaurantId,  String restaurantName,  OrderChannel channel,  DateTime decidedAt,  String? cuisine)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String foodId,  DateTime decidedAt,  String? restaurantId,  String? restaurantName,  OrderChannel? channel,  String? cuisine)  $default,) {final _that = this;
 switch (_that) {
 case _HistoryEntry():
-return $default(_that.id,_that.foodId,_that.restaurantId,_that.restaurantName,_that.channel,_that.decidedAt,_that.cuisine);case _:
+return $default(_that.id,_that.foodId,_that.decidedAt,_that.restaurantId,_that.restaurantName,_that.channel,_that.cuisine);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +201,10 @@ return $default(_that.id,_that.foodId,_that.restaurantId,_that.restaurantName,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String foodId,  String restaurantId,  String restaurantName,  OrderChannel channel,  DateTime decidedAt,  String? cuisine)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String foodId,  DateTime decidedAt,  String? restaurantId,  String? restaurantName,  OrderChannel? channel,  String? cuisine)?  $default,) {final _that = this;
 switch (_that) {
 case _HistoryEntry() when $default != null:
-return $default(_that.id,_that.foodId,_that.restaurantId,_that.restaurantName,_that.channel,_that.decidedAt,_that.cuisine);case _:
+return $default(_that.id,_that.foodId,_that.decidedAt,_that.restaurantId,_that.restaurantName,_that.channel,_that.cuisine);case _:
   return null;
 
 }
@@ -215,17 +216,18 @@ return $default(_that.id,_that.foodId,_that.restaurantId,_that.restaurantName,_t
 
 
 class _HistoryEntry implements HistoryEntry {
-  const _HistoryEntry({required this.id, required this.foodId, required this.restaurantId, required this.restaurantName, required this.channel, required this.decidedAt, this.cuisine});
+  const _HistoryEntry({required this.id, required this.foodId, required this.decidedAt, this.restaurantId, this.restaurantName, this.channel, this.cuisine});
   
 
-/// Assigned by the repository when saved; ignored by `save`.
+/// Empty for a decision not saved yet: the repository picks one.
 @override final  String id;
 /// Id of the `FoodCategory` that won the session, e.g. "spaghetti".
 @override final  String foodId;
-@override final  String restaurantId;
-@override final  String restaurantName;
-@override final  OrderChannel channel;
 @override final  DateTime decidedAt;
+/// The three below are null until the person orders or calls.
+@override final  String? restaurantId;
+@override final  String? restaurantName;
+@override final  OrderChannel? channel;
 /// Kind of place and neighborhood, e.g. "Italiana · Moinhos de Vento".
 @override final  String? cuisine;
 
@@ -239,16 +241,16 @@ _$HistoryEntryCopyWith<_HistoryEntry> get copyWith => __$HistoryEntryCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HistoryEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.foodId, foodId) || other.foodId == foodId)&&(identical(other.restaurantId, restaurantId) || other.restaurantId == restaurantId)&&(identical(other.restaurantName, restaurantName) || other.restaurantName == restaurantName)&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.decidedAt, decidedAt) || other.decidedAt == decidedAt)&&(identical(other.cuisine, cuisine) || other.cuisine == cuisine));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _HistoryEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.foodId, foodId) || other.foodId == foodId)&&(identical(other.decidedAt, decidedAt) || other.decidedAt == decidedAt)&&(identical(other.restaurantId, restaurantId) || other.restaurantId == restaurantId)&&(identical(other.restaurantName, restaurantName) || other.restaurantName == restaurantName)&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.cuisine, cuisine) || other.cuisine == cuisine));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,foodId,restaurantId,restaurantName,channel,decidedAt,cuisine);
+int get hashCode => Object.hash(runtimeType,id,foodId,decidedAt,restaurantId,restaurantName,channel,cuisine);
 
 @override
 String toString() {
-  return 'HistoryEntry(id: $id, foodId: $foodId, restaurantId: $restaurantId, restaurantName: $restaurantName, channel: $channel, decidedAt: $decidedAt, cuisine: $cuisine)';
+  return 'HistoryEntry(id: $id, foodId: $foodId, decidedAt: $decidedAt, restaurantId: $restaurantId, restaurantName: $restaurantName, channel: $channel, cuisine: $cuisine)';
 }
 
 
@@ -259,7 +261,7 @@ abstract mixin class _$HistoryEntryCopyWith<$Res> implements $HistoryEntryCopyWi
   factory _$HistoryEntryCopyWith(_HistoryEntry value, $Res Function(_HistoryEntry) _then) = __$HistoryEntryCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String foodId, String restaurantId, String restaurantName, OrderChannel channel, DateTime decidedAt, String? cuisine
+ String id, String foodId, DateTime decidedAt, String? restaurantId, String? restaurantName, OrderChannel? channel, String? cuisine
 });
 
 
@@ -276,15 +278,15 @@ class __$HistoryEntryCopyWithImpl<$Res>
 
 /// Create a copy of HistoryEntry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? foodId = null,Object? restaurantId = null,Object? restaurantName = null,Object? channel = null,Object? decidedAt = null,Object? cuisine = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? foodId = null,Object? decidedAt = null,Object? restaurantId = freezed,Object? restaurantName = freezed,Object? channel = freezed,Object? cuisine = freezed,}) {
   return _then(_HistoryEntry(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,foodId: null == foodId ? _self.foodId : foodId // ignore: cast_nullable_to_non_nullable
-as String,restaurantId: null == restaurantId ? _self.restaurantId : restaurantId // ignore: cast_nullable_to_non_nullable
-as String,restaurantName: null == restaurantName ? _self.restaurantName : restaurantName // ignore: cast_nullable_to_non_nullable
-as String,channel: null == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
-as OrderChannel,decidedAt: null == decidedAt ? _self.decidedAt : decidedAt // ignore: cast_nullable_to_non_nullable
-as DateTime,cuisine: freezed == cuisine ? _self.cuisine : cuisine // ignore: cast_nullable_to_non_nullable
+as String,decidedAt: null == decidedAt ? _self.decidedAt : decidedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,restaurantId: freezed == restaurantId ? _self.restaurantId : restaurantId // ignore: cast_nullable_to_non_nullable
+as String?,restaurantName: freezed == restaurantName ? _self.restaurantName : restaurantName // ignore: cast_nullable_to_non_nullable
+as String?,channel: freezed == channel ? _self.channel : channel // ignore: cast_nullable_to_non_nullable
+as OrderChannel?,cuisine: freezed == cuisine ? _self.cuisine : cuisine // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

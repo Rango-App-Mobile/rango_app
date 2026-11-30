@@ -132,15 +132,15 @@ commit as the model. CI does not run `build_runner`.
 **No secrets in git.** Keys come from `env.json` through
 `--dart-define-from-file` and are read only in `lib/core/config/env.dart`.
 `env.json` and `.env*` must not be read; `env.example.json` lists the variables.
-The app and `flutter test` must work without the key — CI and a fresh clone do
-not have one.
+`flutter test` must pass without the key — CI and a fresh clone do not have one.
+The running app needs it: without it, it only shows `MissingKeysApp`.
 
 **Firebase lives only in `lib/data/`.** Exception: `Firebase.initializeApp` in
 `main.dart`.
 
-**Fakes first.** Each repository ships a `Fake...` in-memory implementation that
-is the provider default until the story that brings the real backend. The app
-must always compile and run without Firebase configured.
+**Fakes are for tests.** Each repository ships a `Fake...` in-memory
+implementation that tests override its provider with. The running app never uses
+made-up data: `main.dart` wires no fake.
 
 **Language.** Code, identifiers, test names, comments and commit messages in
 English. Docs (`docs/`) and UI strings in Portuguese. Agent-facing files

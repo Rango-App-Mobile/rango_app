@@ -19,6 +19,9 @@ abstract class SwipeState with _$SwipeState {
     /// Null at the root; set once the user picks Salgado or Doce.
     LikeState? game,
     FoodCategory? result,
+
+    /// Id under which the match was saved, so the order can complete it.
+    String? decisionId,
   }) = _SwipeState;
 
   const SwipeState._();

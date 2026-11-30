@@ -6,6 +6,9 @@ import 'package:rango_app/data/category_repository.dart';
 import 'package:rango_app/data/location_repository.dart';
 import 'package:rango_app/data/restaurant_repository.dart';
 import 'package:rango_app/models/food_category.dart';
+import 'package:rango_app/models/geo_area.dart';
+import 'package:rango_app/models/restaurant.dart';
+import 'package:rango_app/models/restaurant_ranking.dart';
 import 'package:rango_app/screens/restaurants/restaurants_state.dart';
 
 /// Family argument is the category id from the route (may be null).
@@ -25,6 +28,9 @@ class RestaurantsViewModel extends Notifier<RestaurantsState> {
 
   /// Bumped on every (re)load so an older run cannot write over a newer one.
   int _run = 0;
+
+  /// Every place serving the food; the state shows a slice of it.
+  List<Restaurant> _all = const [];
 
   @override
   RestaurantsState build() {
@@ -63,10 +69,12 @@ class RestaurantsViewModel extends Notifier<RestaurantsState> {
         origin: origin,
       );
 
-      final found = await ref
+      final all = await ref
           .read(restaurantRepositoryProvider)
           .search(foodId: category.id, near: origin);
       if (stale()) return;
+      _all = all;
+      final found = RestaurantRanking.nearby(all);
       if (found.isEmpty) {
         state = state.copyWith(status: RestaurantsStatus.empty);
         return;
@@ -124,6 +132,34 @@ class RestaurantsViewModel extends Notifier<RestaurantsState> {
     if (matches.isEmpty) return;
     state = state.copyWith(selectedId: placeId, photoUri: null);
     await _fetchPhoto(placeId, matches.first.photoName);
+  }
+
+  /// The person moved the map: shows what serves the food in [area].
+  Future<void> showArea(GeoArea area) =>
+      _show(RestaurantRanking.inside(_all, area), area);
+
+  /// Back to the places within the search radius of the person.
+  Future<void> showNearby() => _show(RestaurantRanking.nearby(_all), null);
+
+  /// Keeps the selection while it is still shown; otherwise picks the place
+  /// closest to the middle of [area] (the nearest one without an area).
+  Future<void> _show(List<Restaurant> places, GeoArea? area) async {
+    if (state.status != RestaurantsStatus.ready) return;
+    final keeps = places.any((r) => r.placeId == state.selectedId);
+    final picked = keeps
+        ? state.selected
+        : area == null
+        ? places.firstOrNull
+        : RestaurantRanking.closestTo(places, area.center);
+    state = state.copyWith(
+      area: area,
+      restaurants: places,
+      selectedId: picked?.placeId,
+      photoUri: keeps ? state.photoUri : null,
+    );
+    if (!keeps && picked != null) {
+      await _fetchPhoto(picked.placeId, picked.photoName);
+    }
   }
 
   Future<void> retry() {

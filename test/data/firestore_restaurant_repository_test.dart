@@ -113,12 +113,10 @@ void main() {
       expect(first.distanceMeters, greaterThan(0));
     });
 
-    test('drops places beyond 3 km', () async {
-      stubDocs({'far': _place('Longe', dLat: 0.05)});
-      expect(
-        await repository.search(foodId: 'spaghetti', near: _near),
-        isEmpty,
-      );
+    test('keeps far places, for the map to show when moved there', () async {
+      stubDocs({'far': _place('Longe', dLat: 0.5)});
+      final result = await repository.search(foodId: 'spaghetti', near: _near);
+      expect(result.single.distanceMeters, greaterThan(50000));
     });
 
     test('drops inactive places and those without name or position', () {

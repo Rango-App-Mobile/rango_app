@@ -14,6 +14,10 @@ abstract class RestaurantContactArgs with _$RestaurantContactArgs {
     /// Id of the chosen `FoodCategory`, saved with the decision.
     String? foodId,
 
+    /// The Histórico entry saved at the match; null when the map was not
+    /// reached from one (the order then makes its own entry).
+    String? decisionId,
+
     /// `FoodCategory.foodTheme` of the chosen food, for the photo placeholder.
     String? foodTheme,
 

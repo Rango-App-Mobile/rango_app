@@ -5,10 +5,10 @@ import 'package:rango_app/models/geo_point.dart';
 import 'package:rango_app/models/restaurant.dart';
 
 abstract interface class RestaurantRepository {
-  /// Places within `RestaurantRanking.searchRadiusMeters` of [near] that serve
-  /// the food [foodId] (a `FoodCategory.id`), ranked by
-  /// `RestaurantRanking.rank` (nearest first). Throws `NetworkFailure` or
-  /// `UnexpectedFailure`.
+  /// Every place that serves the food [foodId] (a `FoodCategory.id`), with its
+  /// distance from [near], ranked by `RestaurantRanking.rank` (nearest first).
+  /// Which of them show on the map is up to the caller. Throws
+  /// `NetworkFailure` or `UnexpectedFailure`.
   Future<List<Restaurant>> search({
     required String foodId,
     required GeoPoint near,
@@ -23,8 +23,7 @@ abstract interface class RestaurantRepository {
   Future<String?> fetchPhotoUri(String photoName);
 }
 
-/// The team's restaurants in Firestore by default; `main.dart` swaps in the
-/// fictional ones when Firebase is not configured, and tests override this
+/// The team's restaurants in Firestore by default; tests override this
 /// provider.
 final restaurantRepositoryProvider = Provider<RestaurantRepository>(
   (ref) => FirestoreRestaurantRepository(FirebaseFirestore.instance),

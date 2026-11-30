@@ -44,8 +44,8 @@ flutter run --dart-define-from-file=env.json
 ```
 
 As chaves estão no Google Cloud Console do projeto (APIs e serviços → Credenciais); peça a quem
-administra o projeto. Sem elas o app abre normalmente, mas com um usuário falso
-(`FakeAuthRepository`), sem falar com o Firebase. É assim que o CI roda.
+administra o projeto. Sem elas o app só mostra o aviso "Faltam as chaves do Firebase":
+ele não usa dados de exemplo. Os testes (`flutter test`, e o CI) rodam sem chave.
 
 **Não rode `flutterfire configure`**: ele reescreve o `firebase_options.dart` com as chaves
 literais e recria `google-services.json` / `GoogleService-Info.plist` (ignorados pelo git). Detalhes
