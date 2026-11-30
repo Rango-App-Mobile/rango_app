@@ -49,10 +49,9 @@ ou cadastro está em andamento, o voltar fica bloqueado (veja "Carregando").
 As três telas usam o mesmo estado, `AuthFormState`, em `lib/models/`: os
 campos são os mesmos e a regra de onde cada erro aparece é uma só.
 
-Sem as chaves do Firebase no `env.json`, o app usa o `FakeAuthRepository`, que
-guarda as contas na memória: dá para criar uma conta, sair e entrar de novo
-até fechar o app. Google e Apple entram sempre na mesma conta de exemplo
-(Ana Souza).
+Nos testes, o `FakeAuthRepository` guarda as contas na memória: dá para criar
+uma conta, sair e entrar de novo. Google e Apple entram sempre na mesma conta de
+exemplo (Ana Souza).
 
 ## Termos de Uso
 
@@ -78,7 +77,7 @@ O aceite fica em `users/{uid}`: `termsVersion` (`currentTermsVersion`, em
 `lib/data/account_repository.dart`) e `termsAcceptedAt` (horário do servidor).
 `AccountRepository` também tem `hasAcceptedTerms` (documento existe e versão
 atual ou maior) e `deleteData` (apaga `users/{uid}/sessions`, em lotes de 500,
-e depois `users/{uid}`). Sem Firebase, o app usa o `FakeAccountRepository`.
+e depois `users/{uid}`). Os testes usam o `FakeAccountRepository`.
 
 O aceite é exigido no cadastro por e-mail. Google e Apple na tela de criar
 conta não pedem o interruptor ainda.

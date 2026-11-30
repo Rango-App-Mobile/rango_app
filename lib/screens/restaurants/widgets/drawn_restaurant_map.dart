@@ -31,7 +31,7 @@ class DrawnRestaurantMap extends StatefulWidget {
   /// Changes each time the person asks to recenter on themselves.
   final int recenterTick;
 
-  /// The search radius (3 km) fits the shorter side with this share of margin.
+  /// How far from the person fits the shorter side, with this share of margin.
   static const _radiusMeters = 3000.0;
   static const _fit = 0.85;
   static const _metersPerDegree = 111320.0;

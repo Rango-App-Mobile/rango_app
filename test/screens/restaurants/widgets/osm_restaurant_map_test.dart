@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rango_app/app/theme/app_theme.dart';
+import 'package:rango_app/models/geo_area.dart';
 import 'package:rango_app/models/geo_point.dart';
 import 'package:rango_app/models/restaurant.dart';
 import 'package:rango_app/screens/restaurants/widgets/drawn_restaurant_map.dart';
@@ -38,6 +39,8 @@ Widget _map({
   String? selectedId,
   int recenterTick = 0,
   ValueChanged<String>? onSelect,
+  GeoArea? area,
+  ValueChanged<GeoArea>? onAreaChanged,
 }) {
   return MaterialApp(
     theme: AppTheme.light,
@@ -54,6 +57,8 @@ Widget _map({
         foodTheme: null,
         onSelect: onSelect ?? (_) {},
         recenterTick: recenterTick,
+        area: area,
+        onAreaChanged: onAreaChanged,
         createTileProvider: _BlankTiles.new,
       ),
     ),
@@ -142,6 +147,75 @@ void main() {
     final center = _mapCenter(tester);
     expect(position.dx, closeTo(center.dx, 1));
     expect(position.dy, closeTo(center.dy, 1));
+  });
+
+  group('visible area', () {
+    Future<void> drag(WidgetTester tester) async {
+      await tester.drag(find.byType(FlutterMap), const Offset(0, 300));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is reported after the person moves the map', (tester) async {
+      final areas = <GeoArea>[];
+      await tester.pumpWidget(_map(onAreaChanged: areas.add));
+      await tester.pumpAndSettle();
+      expect(areas, isEmpty);
+
+      await drag(tester);
+
+      expect(areas, isNotEmpty);
+      // Dragging down looks north.
+      expect(areas.last.center.lat, greaterThan(_origin.lat));
+    });
+
+    testWidgets('is not reported for a camera move of the app', (tester) async {
+      final areas = <GeoArea>[];
+      await tester.pumpWidget(_map(onAreaChanged: areas.add));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        _map(selectedId: 'far', onAreaChanged: areas.add),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(areas, isEmpty);
+    });
+
+    testWidgets('stops being reported after recentering', (tester) async {
+      final areas = <GeoArea>[];
+      await tester.pumpWidget(_map(onAreaChanged: areas.add));
+      await tester.pumpAndSettle();
+      await drag(tester);
+      areas.clear();
+
+      await tester.pumpWidget(
+        _map(recenterTick: 1, onAreaChanged: areas.add),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(areas, isEmpty);
+    });
+
+    testWidgets('a selection that comes with a new area does not move the '
+        'camera', (tester) async {
+      await tester.pumpWidget(_map(selectedId: 'near'));
+      await tester.pumpAndSettle();
+      final before = tester.getCenter(find.byType(UserLocationMarker));
+
+      await tester.pumpWidget(
+        _map(
+          selectedId: 'far',
+          area: const GeoArea(
+            southWest: GeoPoint(lat: -30.1, lng: -51.3),
+            northEast: GeoPoint(lat: -30, lng: -51.2),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.getCenter(find.byType(UserLocationMarker)), before);
+    });
   });
 
   testWidgets('uses the drawn map until the position is known', (tester) async {

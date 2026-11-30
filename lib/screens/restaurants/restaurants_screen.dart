@@ -15,6 +15,7 @@ import 'package:rango_app/core/widgets/restaurant_card.dart';
 import 'package:rango_app/core/widgets/top_bar.dart';
 import 'package:rango_app/core/widgets/top_bar_layout.dart';
 import 'package:rango_app/models/restaurant_contact_args.dart';
+import 'package:rango_app/models/restaurant_ranking.dart';
 import 'package:rango_app/screens/restaurants/restaurants_state.dart';
 import 'package:rango_app/screens/restaurants/restaurants_view_model.dart';
 import 'package:rango_app/screens/restaurants/widgets/map_credit.dart';
@@ -26,9 +27,16 @@ import 'package:rango_app/screens/restaurants/widgets/restaurant_map.dart';
 ///
 /// [categoryId] is the leaf category id from the `/restaurants?category=` query.
 class RestaurantsScreen extends ConsumerStatefulWidget {
-  const RestaurantsScreen({required this.categoryId, super.key});
+  const RestaurantsScreen({
+    required this.categoryId,
+    this.decisionId,
+    super.key,
+  });
 
   final String? categoryId;
+
+  /// The Histórico entry saved at the match, carried on to the order.
+  final String? decisionId;
 
   @override
   ConsumerState<RestaurantsScreen> createState() => _RestaurantsScreenState();
@@ -42,6 +50,11 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
 
   void _goHome() => context.go('/home');
 
+  void _recenter() {
+    setState(() => _recenterTick++);
+    unawaited(_viewModel.showNearby());
+  }
+
   void _openContact(RestaurantsState state) {
     final selected = state.selected;
     if (selected == null) return;
@@ -51,6 +64,7 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
         extra: RestaurantContactArgs(
           restaurant: selected,
           foodId: widget.categoryId,
+          decisionId: widget.decisionId,
           foodTheme: state.foodTheme,
           photoUri: state.photoUri,
         ),
@@ -91,6 +105,7 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
     final selected = state.status == RestaurantsStatus.ready
         ? state.selected
         : null;
+    final ready = state.status == RestaurantsStatus.ready;
     // The drawn map stands in until the position is known and uses no tiles.
     final showCredit = ref.watch(useTileMapProvider) && state.origin != null;
     return Stack(
@@ -102,6 +117,8 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
             selectedId: state.selectedId,
             foodTheme: state.foodTheme,
             recenterTick: _recenterTick,
+            area: state.area,
+            onAreaChanged: (area) => unawaited(_viewModel.showArea(area)),
             onSelect: (id) => _onSelect(state, id),
           ),
         ),
@@ -121,7 +138,7 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
             ],
           ),
         ),
-        if (showCredit || selected != null)
+        if (showCredit || ready)
           Positioned(
             left: AppSpace.lg,
             right: AppSpace.lg,
@@ -144,11 +161,13 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
                               )
                             : const SizedBox.shrink(),
                       ),
-                      if (selected != null)
+                      // Always there on a ready map: it is the way back
+                      // from an area without places.
+                      if (ready)
                         RangoIconButton(
                           icon: Icons.my_location,
                           semanticLabel: 'Centralizar em você',
-                          onPressed: () => setState(() => _recenterTick++),
+                          onPressed: _recenter,
                         ),
                     ],
                   ),
@@ -201,7 +220,7 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
       RestaurantsStatus.empty => (
         Icons.search_off,
         'Nenhum lugar perto',
-        'Não achamos $food a até 3 km de você.',
+        'Não achamos $food a até $_radiusKm km de você.',
         _Action('Tentar de novo', viewModel.retry),
         _Action('Voltar ao início', _goHome),
       ),
@@ -246,6 +265,8 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
     );
   }
 
+  static const int _radiusKm = RestaurantRanking.searchRadiusMeters ~/ 1000;
+
   static const _locationMessage =
       'O Rango usa sua localização só para achar lugares perto de você. '
       'Ela não fica salva.';
@@ -278,6 +299,9 @@ class _Chips extends StatelessWidget {
       );
     }
     final count = state.restaurants.length;
+    final where = state.area == null
+        ? 'em até ${RestaurantRanking.searchRadiusMeters ~/ 1000} km'
+        : 'nesta área';
     return Wrap(
       spacing: AppSpace.xs,
       runSpacing: AppSpace.xs,
@@ -293,9 +317,11 @@ class _Chips extends StatelessWidget {
             shape: const StadiumBorder(),
           ),
           child: RangoChip(
-            label: count == 1
-                ? '1 lugar em até 3 km'
-                : '$count lugares em até 3 km',
+            label: switch (count) {
+              0 => 'Nenhum lugar $where',
+              1 => '1 lugar $where',
+              _ => '$count lugares $where',
+            },
             icon: Icons.place_outlined,
           ),
         ),

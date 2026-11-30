@@ -112,6 +112,18 @@ void main() {
       expect(entries.map((entry) => entry.id), ['ok']);
     });
 
+    test('reads a decision that has only the food', () async {
+      stubDocs([
+        _doc('s1', {
+          'foodId': 'pizza',
+          'decidedAt': Timestamp.fromDate(_decidedAt),
+        }),
+      ]);
+      expect(await repository.fetchAll('u1'), [
+        HistoryEntry(id: 's1', foodId: 'pizza', decidedAt: _decidedAt),
+      ]);
+    });
+
     test('unavailable becomes NetworkFailure', () async {
       when(() => query.get(any())).thenThrow(
         FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
@@ -170,6 +182,21 @@ void main() {
         'channel': 'delivery',
         'decidedAt': FieldValue.serverTimestamp(),
       });
+    });
+
+    test('writes over the decision when it has an id', () async {
+      final doc = _MockDoc();
+      when(() => sessions.doc('d1')).thenReturn(doc);
+      when(() => doc.set(any())).thenAnswer((_) async {});
+      await repository.save(
+        'u1',
+        HistoryEntry(id: 'd1', foodId: 'pizza', decidedAt: _decidedAt),
+      );
+      expect(verify(() => doc.set(captureAny())).captured.single, {
+        'foodId': 'pizza',
+        'decidedAt': FieldValue.serverTimestamp(),
+      });
+      verifyNever(() => sessions.add(any()));
     });
 
     test('does not wait for the server', () async {

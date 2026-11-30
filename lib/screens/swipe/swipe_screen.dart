@@ -53,7 +53,10 @@ class SwipeScreen extends ConsumerWidget {
       if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
 
       final path = state.history.map((c) => c.id).join(',');
-      final location = '/result?path=$path';
+      final location = Uri(
+        path: '/result',
+        queryParameters: {'path': path, 'decision': ?state.decisionId},
+      ).toString();
       if (isFlow) {
         context.pushReplacement(location);
       } else {

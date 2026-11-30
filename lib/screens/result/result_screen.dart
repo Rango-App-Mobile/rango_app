@@ -15,9 +15,12 @@ import 'package:rango_app/screens/result/widgets/match_card.dart';
 /// "Deu match" screen (Figma 04): the winning food type, how the user got
 /// there and the way on to the nearby restaurants.
 class ResultScreen extends ConsumerWidget {
-  const ResultScreen({required this.pathIds, super.key});
+  const ResultScreen({required this.pathIds, this.decisionId, super.key});
 
   final List<String> pathIds;
+
+  /// The Histórico entry saved at the match, carried on to the order.
+  final String? decisionId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,7 +40,11 @@ class ResultScreen extends ConsumerWidget {
               child: Center(child: CircularProgressIndicator()),
             ),
             error: (_, _) => SafeArea(child: _ErrorBody(onRestart: goHome)),
-            data: (state) => _ResultBody(state: state, onRestart: goHome),
+            data: (state) => _ResultBody(
+              state: state,
+              decisionId: decisionId,
+              onRestart: goHome,
+            ),
           ),
         ),
       ),
@@ -46,9 +53,14 @@ class ResultScreen extends ConsumerWidget {
 }
 
 class _ResultBody extends StatelessWidget {
-  const _ResultBody({required this.state, required this.onRestart});
+  const _ResultBody({
+    required this.state,
+    required this.decisionId,
+    required this.onRestart,
+  });
 
   final ResultState state;
+  final String? decisionId;
   final VoidCallback onRestart;
 
   @override
@@ -75,8 +87,15 @@ class _ResultBody extends StatelessWidget {
             label: 'Ver restaurantes perto',
             icon: Icons.place_outlined,
             expand: true,
-            onPressed: () =>
-                context.push('/restaurants?category=${state.result.id}'),
+            onPressed: () => context.push(
+              Uri(
+                path: '/restaurants',
+                queryParameters: {
+                  'category': state.result.id,
+                  'decision': ?decisionId,
+                },
+              ).toString(),
+            ),
           ),
           RangoButton(
             label: 'Recomeçar',

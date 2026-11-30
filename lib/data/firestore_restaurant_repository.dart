@@ -17,9 +17,9 @@ class FirestoreRestaurantRepository implements RestaurantRepository {
 
   static const _collection = 'restaurants';
 
-  // ponytail: reads every place that serves the food and filters the 3 km on
-  // the phone. Fine for one region's few dozen places; a geohash range query
-  // when the base grows past this limit.
+  // ponytail: reads every place that serves the food, and the map filters on
+  // the phone, so moving it costs no new reads. Fine for one region; a geohash
+  // range query when the base grows past this limit.
   static const _limit = 500;
 
   final firestore.FirebaseFirestore _firestore;

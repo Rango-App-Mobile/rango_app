@@ -209,7 +209,7 @@ return $default(_that.decisionCount,_that.favoriteFood,_that.favoriteRestaurant)
 
 class _ProfileStats implements ProfileStats {
   const _ProfileStats({required this.decisionCount, this.favoriteFood, this.favoriteRestaurant});
-
+  
 
 @override final  int decisionCount;
 @override final  String? favoriteFood;

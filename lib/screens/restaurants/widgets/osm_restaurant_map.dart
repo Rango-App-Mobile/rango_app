@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:rango_app/core/theme/theme_context.dart';
+import 'package:rango_app/models/geo_area.dart';
 import 'package:rango_app/models/geo_point.dart';
 import 'package:rango_app/models/restaurant.dart';
 import 'package:rango_app/screens/restaurants/widgets/drawn_restaurant_map.dart';
@@ -21,6 +23,8 @@ class OsmRestaurantMap extends StatelessWidget {
     required this.createTileProvider,
     this.origin,
     this.recenterTick = 0,
+    this.area,
+    this.onAreaChanged,
     super.key,
   });
 
@@ -30,6 +34,8 @@ class OsmRestaurantMap extends StatelessWidget {
   final String? foodTheme;
   final ValueChanged<String> onSelect;
   final int recenterTick;
+  final GeoArea? area;
+  final ValueChanged<GeoArea>? onAreaChanged;
 
   /// A factory because the tile layer disposes its provider with itself.
   final TileProvider Function() createTileProvider;
@@ -52,6 +58,8 @@ class OsmRestaurantMap extends StatelessWidget {
       foodTheme: foodTheme,
       onSelect: onSelect,
       recenterTick: recenterTick,
+      area: area,
+      onAreaChanged: onAreaChanged,
       createTileProvider: createTileProvider,
     );
   }
@@ -66,6 +74,8 @@ class _LiveMap extends StatefulWidget {
     required this.onSelect,
     required this.recenterTick,
     required this.createTileProvider,
+    required this.area,
+    required this.onAreaChanged,
   });
 
   final GeoPoint origin;
@@ -75,6 +85,8 @@ class _LiveMap extends StatefulWidget {
   final ValueChanged<String> onSelect;
   final int recenterTick;
   final TileProvider Function() createTileProvider;
+  final GeoArea? area;
+  final ValueChanged<GeoArea>? onAreaChanged;
 
   @override
   State<_LiveMap> createState() => _LiveMapState();
@@ -90,11 +102,18 @@ class _LiveMapState extends State<_LiveMap>
   static const _minZoom = 3.0;
   static const _maxZoom = 19.0;
 
+  /// Quiet time after the last camera move before the area is reported.
+  static const _settle = Duration(milliseconds: 300);
+
   final _map = MapController();
   late final TileProvider _tiles;
   late final AnimationController _flight;
 
   bool _mapReady = false;
+
+  /// True from the person's first move of the map until they recenter.
+  bool _browsing = false;
+  Timer? _areaTimer;
   bool _reduceMotion = false;
   LatLng _flightStart = const LatLng(0, 0);
   LatLng _flightEnd = const LatLng(0, 0);
@@ -111,6 +130,7 @@ class _LiveMapState extends State<_LiveMap>
 
   @override
   void dispose() {
+    _areaTimer?.cancel();
     _flight.dispose();
     _map.dispose();
     super.dispose();
@@ -120,8 +140,12 @@ class _LiveMapState extends State<_LiveMap>
   void didUpdateWidget(_LiveMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.recenterTick != widget.recenterTick) {
+      _browsing = false;
+      _areaTimer?.cancel();
       _flyAfterFrame(widget.origin);
-    } else if (oldWidget.selectedId != widget.selectedId) {
+    } else if (oldWidget.selectedId != widget.selectedId &&
+        oldWidget.area == widget.area) {
+      // A selection made by moving the map must not move it back.
       final selected = _selectedLocation();
       if (selected != null) _flyAfterFrame(selected);
     }
@@ -166,6 +190,27 @@ class _LiveMapState extends State<_LiveMap>
             _flightEnd.longitude,
       ),
       _map.camera.zoom,
+    );
+  }
+
+  void _onPositionChanged(MapCamera camera, bool hasGesture) {
+    if (hasGesture) {
+      // The person's own gesture wins over a camera move in progress.
+      _flight.stop();
+      _browsing = true;
+    }
+    if (!_browsing) return;
+    _areaTimer?.cancel();
+    _areaTimer = Timer(_settle, _reportArea);
+  }
+
+  void _reportArea() {
+    final bounds = _map.camera.visibleBounds;
+    widget.onAreaChanged?.call(
+      GeoArea(
+        southWest: GeoPoint(lat: bounds.south, lng: bounds.west),
+        northEast: GeoPoint(lat: bounds.north, lng: bounds.east),
+      ),
     );
   }
 
@@ -216,10 +261,7 @@ class _LiveMapState extends State<_LiveMap>
           flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
         ),
         onMapReady: _onMapReady,
-        // The person's own gesture wins over a camera move in progress.
-        onPositionChanged: (_, hasGesture) {
-          if (hasGesture) _flight.stop();
-        },
+        onPositionChanged: _onPositionChanged,
       ),
       children: [
         TileLayer(

@@ -43,8 +43,8 @@ class FirestoreHistoryRepository implements HistoryRepository {
     }
   }
 
-  /// [HistoryEntry.id] and [HistoryEntry.decidedAt] are ignored: Firestore
-  /// picks the id and the server the time.
+  /// [HistoryEntry.decidedAt] is ignored: the server picks the time, so a
+  /// decision completed by an order takes the time of the order.
   @override
   Future<void> save(String uid, HistoryEntry entry) async {
     // Not awaited: Firestore applies the write locally at once, but the
@@ -54,41 +54,46 @@ class FirestoreHistoryRepository implements HistoryRepository {
 
   Future<void> _add(String uid, HistoryEntry entry) async {
     try {
-      await _sessions(uid).add({
+      final data = {
         'foodId': entry.foodId,
-        'restaurantId': entry.restaurantId,
-        'restaurantName': entry.restaurantName,
-        'cuisine': entry.cuisine,
-        'channel': entry.channel.name,
+        'restaurantId': ?entry.restaurantId,
+        'restaurantName': ?entry.restaurantName,
+        'cuisine': ?entry.cuisine,
+        'channel': ?entry.channel?.name,
         'decidedAt': FieldValue.serverTimestamp(),
-      });
+      };
+      if (entry.id.isEmpty) {
+        await _sessions(uid).add(data);
+      } else {
+        await _sessions(uid).doc(entry.id).set(data);
+      }
     } on FirebaseException {
       // A lost decision is not worth interrupting the order for.
     }
   }
 
-  /// A document with a missing or wrong field is skipped, not fatal.
+  /// A document without a food or a date, or with an unknown channel, is
+  /// skipped, not fatal.
   HistoryEntry? _parse(String id, Map<String, dynamic> data) {
     if (data case {
       'foodId': final String foodId,
-      'restaurantId': final String restaurantId,
-      'restaurantName': final String restaurantName,
-      'channel': final String channelName,
       'decidedAt': final Timestamp decidedAt,
     }) {
+      final channelName = data['channel'];
       final channel = OrderChannel.values.asNameMap()[channelName];
-      if (channel == null) return null;
-      final cuisine = data['cuisine'];
+      if (channelName != null && channel == null) return null;
       return HistoryEntry(
         id: id,
         foodId: foodId,
-        restaurantId: restaurantId,
-        restaurantName: restaurantName,
-        cuisine: cuisine is String ? cuisine : null,
+        restaurantId: _text(data['restaurantId']),
+        restaurantName: _text(data['restaurantName']),
+        cuisine: _text(data['cuisine']),
         channel: channel,
         decidedAt: decidedAt.toDate(),
       );
     }
     return null;
   }
+
+  static String? _text(Object? value) => value is String ? value : null;
 }

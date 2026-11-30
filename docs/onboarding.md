@@ -25,7 +25,7 @@ botão "Próximo" (na última, "Começar"). Dá para arrastar as páginas també
 | --- | --- | --- |
 | 1 · Doce ou salgado? | A primeira escolha define a lista de comidas | Os cards Salgado e Doce entram; um toque simulado escolhe o Salgado e o Doce recua |
 | 2 · Curta ou passe | Direita curte, esquerda passa, três curtidas na mesma comida dão match (R2) | Mostra todos os estados em sequência: curtir (carimbo "Curti!", sai pela direita), passar (carimbo "Passo!", sai pela esquerda), curtir e curtir de novo. O Like Meter sobe a cada curtida até 3 e entra o "Deu match!" com confete |
-| 3 · Rango de Porto Alegre | Os restaurantes são locais, até 3 km (R4) | Os pins caem um a um e o card do restaurante sobe da base |
+| 3 · Rango de Porto Alegre | Os restaurantes são locais, até 10 km (R4) | Os pins caem um a um e o card do restaurante sobe da base |
 
 O restaurante da página 3 (Cantina da Nona) é ilustrativo: nada vem do Firestore.
 

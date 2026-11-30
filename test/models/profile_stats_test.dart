@@ -126,6 +126,23 @@ void main() {
     expect(stats.favoriteRestaurant, isNull);
   });
 
+  test('a decision without a restaurant counts only for the food', () {
+    final stats = ProfileStats.fromHistory(
+      entries: [
+        HistoryEntry(
+          id: '1',
+          foodId: 'xis',
+          decidedAt: DateTime(2026, 11, 30),
+        ),
+      ],
+      categories: categories,
+    );
+
+    expect(stats.decisionCount, 1);
+    expect(stats.favoriteFood, 'Xis');
+    expect(stats.favoriteRestaurant, isNull);
+  });
+
   test('uses safe labels when historical ids are no longer available', () {
     final stats = ProfileStats.fromHistory(
       entries: [

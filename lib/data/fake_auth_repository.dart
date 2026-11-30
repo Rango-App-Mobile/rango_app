@@ -49,8 +49,7 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> sendPasswordReset(String email) async {}
 
-  /// Always picks the same sample account, so the app without Firebase can
-  /// show the flow.
+  /// Always picks the same sample account.
   @override
   Future<AppUser?> signInWithGoogle() async =>
       _set(_account(name: 'Ana Souza', email: 'ana.souza@gmail.com'));

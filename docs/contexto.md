@@ -66,7 +66,7 @@ O detalhamento completo está no [acordo](acordo-projeto.md#2-benchmark-de-conco
 | Dados | Cloud Firestore | Sessões, histórico de escolhas, preferências |
 | Auth | Firebase Authentication (anônima) | Identifica a sessão sem cadastro |
 | Mapa | `flutter_map` + OpenStreetMap | Mapa real, sem chave e sem cartão |
-| Restaurantes | Cloud Firestore (`FirestoreRestaurantRepository`); `FakeRestaurantRepository` sem Firebase | Os do time, vindos da planilha, por comida e distância |
+| Restaurantes | Cloud Firestore (`FirestoreRestaurantRepository`) | Os do time, vindos da planilha, por comida e distância |
 | Futuro | Cloud Functions | Orquestração do modo grupo em tempo real |
 
 ## 5. Arquitetura
@@ -109,7 +109,7 @@ Telas em alta fidelidade e protótipo: [Figma do Rango](https://www.figma.com/de
 2. A primeira escolha é ampla (salgado vs. doce). Depois as comidas da lista escolhida aparecem uma por vez, num card único no centro, como no Tinder: arrastar para a direita (ou o botão de coração) curte, para a esquerda (ou o botão X) passa. A primeira comida a somar três curtidas é a escolhida (ex.: Salgado → Pizza).
 3. Ao convergir num tipo específico ("Deu match!"), o app busca restaurantes próximos que servem esse tipo. Eles vêm do Firestore, cadastrados pelo time (decisão de 2026-11-05 no §11).
 4. O usuário vê os restaurantes **no mapa** (nome, nota, distância), escolhe um e decide como pedir: delivery, mapa ou ligação.
-5. Quem **entra com conta** (pelo perfil) tem as decisões salvas no **Histórico**, estatísticas e preferências. O visitante usa o fluxo inteiro, mas nada dele é salvo.
+5. Quem **entra com conta** (pelo perfil) tem as decisões salvas no **Histórico** já no match (R6), além de estatísticas e preferências. O visitante usa o fluxo inteiro, mas nada dele é salvo.
 
 ## 7. Regras de negócio
 
@@ -118,8 +118,9 @@ Telas em alta fidelidade e protótipo: [Figma do Rango](https://www.figma.com/de
 - **R1:** toda sessão pertence a um usuário do Firebase Auth: anônimo (visitante) ou com conta. Só sessões de usuário com conta são salvas no Firestore; do visitante não se grava histórico, estatística nem preferência. *(E1, decisão de 2026-09-30)*
 - **R2:** a primeira escolha é Salgado vs. Doce; depois, um card por vez com as comidas da lista escolhida (16 em cada), em ordem aleatória. Curtir soma 1 curtida à comida, e as curtidas não zeram; a primeira a chegar em 3 curtidas encerra a sessão nessa comida, sem limite de cards. Passar tira a comida da sessão. Quando o baralho acaba, as comidas que sobraram são embaralhadas de novo (a última mostrada não abre a nova rodada); se todas foram passadas, as 16 voltam. *(E2-S1, decisão de 2026-11-04; substitui o duelo de 2026-10-24)*
 - **R3:** a busca usa o id da comida do match: aparecem os restaurantes cuja lista `foods` contém esse id. Não há termo de busca por texto. *(E3-S7, decisão de 2026-11-12)*
-- **R4:** a recomendação considera só restaurantes a até **3 km** da localização atual (até 20 resultados), ordenados do mais perto ao mais longe; o mais perto abre selecionado no mapa. A posição é usada só na busca e não é salva. *(E3-S3, decisão de 2026-10-29)*
+- **R4:** o mapa abre com os restaurantes a até **10 km** da localização atual, ordenados do mais perto ao mais longe, com o mais perto selecionado. Quando a pessoa arrasta ou dá zoom, passam a aparecer os da **área visível**, mesmo além dos 10 km; "Centralizar em você" volta aos 10 km. A distância mostrada é sempre a partir da pessoa. A posição é usada só na busca e não é salva. *(E3-S3, decisão de 2026-11-30; substitui o raio fixo de 3 km de 2026-10-29)*
 - **R5:** "Pedir no delivery" abre o link do iFood cadastrado para o restaurante; sem ele, o primeiro outro link cadastrado; sem nenhum, uma busca "<nome> delivery" no Google. Só links `https` saem do app. *(E3-S5, decisão de 2026-10-29)*
+- **R6:** a decisão de quem tem conta entra no Histórico no **match** (a comida que chega a 3 curtidas), só com a comida e a hora. Se a pessoa então tocar em "Pedir no delivery" ou "Ligar", o **mesmo** registro ganha o restaurante e o canal; um novo pedido a partir do mesmo match substitui o anterior. Um pedido feito sem match (a partir do detalhe do Histórico) cria um registro próprio. *(E2-S4, decisão de 2026-11-30)*
 
 ## 8. Modelo de dados
 
@@ -130,18 +131,18 @@ users/{uid}                       # só usuário com conta (visitante não grava
   createdAt
   preferences: { deliveryApp, notifications }
   termsVersion, termsAcceptedAt                   # aceite dos termos (cadastro ou tela "Quase lá")
-users/{uid}/sessions/{autoId}     # uma por "Pedir no delivery"/"Ligar" na tela 06 (E2-S4)
+users/{uid}/sessions/{id}         # uma por decisão, criada no match (R6)
   foodId                                          # id da comida do match
-  restaurantId, restaurantName, cuisine?          # escolhido na tela de contato
-  channel: delivery | call                        # alimenta o "Pedir de novo"
-  decidedAt                                       # hora do servidor; leitura: 100 mais recentes
+  restaurantId?, restaurantName?, cuisine?        # só depois de pedir ou ligar
+  channel?: delivery | call                       # idem; alimenta o "Pedir de novo"
+  decidedAt                                       # hora do servidor da última gravação; leitura: 100 mais recentes
 restaurants/{placeId}             # vem da planilha do time (ou à mão); o app só lê
   name, location (geopoint), foods: [id da comida], cuisine, address, rating?, phone?
   deliveryLinks: { ifood?, others: [url] }        # R5: iFood → outros → busca no Google
   active, source: sheet, updatedAt                # active falso: saiu da planilha
 ```
 
-Os restaurantes reais entram pela sincronização da planilha (`docs/restaurantes.md`). Sem o Firebase configurado, o app mostra os fictícios.
+Os restaurantes reais entram pela sincronização da planilha (`docs/restaurantes.md`). O app não mostra dados de exemplo: sem as chaves do Firebase, só avisa que elas faltam.
 
 Cardápio (raiz, Salgado e Doce, e 16 comidas em cada): dado local versionado no app, no `LocalCategoryRepository` (`lib/data/`). Mover para o Firestore é decisão futura (§12).
 
@@ -242,6 +243,9 @@ Rituais e frentes: [time-e-rituais.md](time-e-rituais.md).
 | 2026-11-14 | Criar conta pede Nome, e-mail e senha confirmados e o aceite dos Termos de Uso e da Política de Privacidade (switch, texto num modal). Qualquer login de conta sem aceite passa pela tela "Quase lá" (nome + termos); recusar volta a visitante. O aceite fica em `users/{uid}` (`termsVersion`, `termsAcceptedAt`). O e-mail de verificação é enviado, mas não bloqueia o uso | A App Store e a Play Store pedem termos e política aceitos; Google e Apple nem sempre mandam o nome, que aparecia como e-mail. O texto está em `docs/termos-e-privacidade.md` (e em PDF para as lojas) e pode ser lido a qualquer momento no Profile Sheet |
 | 2026-11-14 | "Excluir conta" no Profile Sheet, direto: confirmação, carregamento em tela cheia, apaga `users/{uid}` e o histórico e apaga a conta, voltando a visitante. Não pede login de novo: se o último login tem mais de uns 5 minutos, só o Google renova em silêncio; Apple e senha pedem para sair e entrar de novo. O token da Apple não é revogado | Exigência da App Store (5.1.1(v)) e pedido de um fluxo sem etapas. O Firebase só apaga conta com login recente, e revogar a Apple precisa da folha dela; contornar os dois exige servidor (Cloud Functions, plano Blaze com cartão) |
 | 2026-11-14 | As leituras do Firestore do Histórico desligam o retry automático do Riverpod, e as regras de `firestore.rules` são publicadas pelo `firebase deploy --only firestore:rules` (`.firebaserc` aponta para o `rango-f0485`) | O retry deixava o Histórico carregando por minutos e escondia o erro; as regras do console não eram as do repositório e recusavam tudo |
+| 2026-11-30 | A decisão de quem tem conta passa a ser salva no match, e o pedido completa o mesmo registro com o restaurante (R6); substitui a gravação só no "Pedir no delivery"/"Ligar" de 2026-11-12 | Na versão das lojas, quem decidia e não tocava em pedir via o Histórico vazio e entendia que o app não salvava |
+| 2026-11-30 | O raio padrão vai de 3 km para 10 km e o mapa passa a mostrar os restaurantes da área visível enquanto a pessoa navega, sem o limite de 20 resultados (R4) | Com 3 km sobravam poucos lugares. Os restaurantes da comida já são baixados de uma vez, então navegar no mapa não custa leituras novas |
+| 2026-11-30 | O app em execução usa só dados reais: sem as chaves do Firebase, mostra "Faltam as chaves do Firebase" e não abre. Os repositórios falsos ficam só para os testes (substitui o modo sem chave de 2026-10-24 e 2026-10-29) | Os restaurantes de exemplo caíam em lugares impossíveis (no meio do Guaíba), e um build sem chave podia chegar à loja mostrando dados inventados |
 
 ## 12. Em aberto
 

@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:rango_app/models/geo_area.dart';
 import 'package:rango_app/models/geo_point.dart';
 import 'package:rango_app/models/restaurant.dart';
 
@@ -27,6 +28,10 @@ abstract class RestaurantsState with _$RestaurantsState {
     String? foodPhoto,
     GeoPoint? origin,
     @Default([]) List<Restaurant> restaurants,
+
+    /// The visible area [restaurants] come from, once the person moved the map;
+    /// null while they are the ones within the search radius.
+    GeoArea? area,
     String? selectedId,
 
     /// Photo URL of the selected restaurant, once fetched.

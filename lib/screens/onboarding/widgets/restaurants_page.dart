@@ -8,7 +8,7 @@ import 'package:rango_app/screens/onboarding/widgets/onboarding_page_frame.dart'
 import 'package:rango_app/screens/restaurants/widgets/drawn_restaurant_map.dart';
 import 'package:rango_app/screens/restaurants/widgets/map_pin.dart';
 
-/// Page 3: the restaurants are local, from Porto Alegre, up to 3 km away
+/// Page 3: the restaurants are local, from Porto Alegre, up to 10 km away
 /// (Figma "Onboarding 3", rule R4). The pins drop one by one and a restaurant
 /// preview rises from the bottom. The restaurant shown is illustrative.
 class RestaurantsPage extends StatelessWidget {
@@ -53,7 +53,7 @@ class RestaurantsPage extends StatelessWidget {
     return OnboardingPageFrame(
       title: 'Rango de Porto Alegre',
       subtitle:
-          'Os restaurantes são de gente daqui, até 3 km de você. Escolha um e '
+          'Os restaurantes são de gente daqui, até 10 km de você. Escolha um e '
           'peça direto no delivery.',
       artSize: _art,
       art: ClockBuilder(
@@ -114,7 +114,7 @@ class RestaurantsPage extends StatelessWidget {
                                 icon: Icons.restaurant_menu,
                               ),
                               RangoChip(
-                                label: '8 lugares em até 3 km',
+                                label: '8 lugares em até 10 km',
                                 style: RangoChipStyle.soft,
                                 icon: Icons.place_outlined,
                               ),

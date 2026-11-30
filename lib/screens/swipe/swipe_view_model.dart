@@ -3,9 +3,11 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rango_app/data/category_repository.dart';
+import 'package:rango_app/data/history_repository.dart';
 import 'package:rango_app/data/sound_player.dart';
 import 'package:rango_app/models/category_tree.dart';
 import 'package:rango_app/models/food_category.dart';
+import 'package:rango_app/models/history_entry.dart';
 import 'package:rango_app/models/like_game.dart';
 import 'package:rango_app/models/like_state.dart';
 import 'package:rango_app/screens/swipe/swipe_state.dart';
@@ -67,13 +69,29 @@ class SwipeViewModel extends AsyncNotifier<SwipeState> {
           .read(soundPlayerProvider)
           .play(next.winner != null ? Sound.win : sound),
     );
+    final winner = next.winner;
     state = AsyncData(
       current.copyWith(
         history: [...current.history, game.current],
         game: next,
-        result: next.winner,
+        result: winner,
+        decisionId: winner == null ? null : _saveDecision(winner),
       ),
     );
+  }
+
+  /// The match goes to the Histórico right away. Returns its id.
+  String _saveDecision(FoodCategory winner) {
+    final now = DateTime.now();
+    // Unique enough inside one person's own collection.
+    final id = '${now.microsecondsSinceEpoch}';
+    // Fire and forget: the recorder never throws and the swipe must not wait.
+    unawaited(
+      ref.read(decisionRecorderProvider)(
+        HistoryEntry(id: id, foodId: winner.id, decidedAt: now),
+      ),
+    );
+    return id;
   }
 
   SwipeState _initialState() =>

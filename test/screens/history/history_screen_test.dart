@@ -353,8 +353,8 @@ void main() {
       expect(find.text('Seu primeiro rango'), findsOneWidget);
       expect(
         find.text(
-          'Cada decisão aparece aqui, com a comida e o restaurante que você '
-          'escolheu.',
+          'Cada decisão aparece aqui: a comida e, quando você pedir, '
+          'o restaurante.',
         ),
         findsOneWidget,
       );

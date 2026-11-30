@@ -1,8 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:rango_app/data/auth_repository.dart';
 import 'package:rango_app/data/category_repository.dart';
+import 'package:rango_app/data/fake_auth_repository.dart';
+import 'package:rango_app/data/fake_history_repository.dart';
 import 'package:rango_app/data/fake_sound_player.dart';
+import 'package:rango_app/data/history_repository.dart';
 import 'package:rango_app/data/local_category_repository.dart';
 import 'package:rango_app/data/sound_player.dart';
 import 'package:rango_app/models/food_category.dart';
@@ -19,17 +23,23 @@ FoodCategory _byId(String id) =>
 void main() {
   late ProviderContainer container;
   late FakeSoundPlayer sounds;
+  late FakeHistoryRepository history;
+  late FakeAuthRepository auth;
 
   SwipeViewModel viewModel() => container.read(swipeViewModelProvider.notifier);
   SwipeState state() => container.read(swipeViewModelProvider).requireValue;
 
   setUp(() {
     sounds = FakeSoundPlayer();
+    history = FakeHistoryRepository(entries: const []);
+    auth = FakeAuthRepository();
     container = ProviderContainer.test(
       overrides: [
         categoryRepositoryProvider.overrideWithValue(LocalCategoryRepository()),
         deckRandomProvider.overrideWithValue(InOrderRandom()),
         soundPlayerProvider.overrideWithValue(sounds),
+        authRepositoryProvider.overrideWithValue(auth),
+        historyRepositoryProvider.overrideWithValue(history),
       ],
     );
   });
@@ -44,6 +54,45 @@ void main() {
       }
     }
   }
+
+  group('saving the decision', () {
+    Future<void> match() async {
+      await container.read(swipeViewModelProvider.future);
+      viewModel().choose(_byId('savory'));
+      favor('pizza');
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('an account user saves the food at the match', () async {
+      await auth.signUp(name: 'A', email: 'a@b.test', password: 'secret123');
+      await match();
+
+      final entry = history.saved.single;
+      expect(entry.foodId, 'pizza');
+      expect(entry.id, isNotEmpty);
+      expect(entry.id, state().decisionId);
+      expect(entry.restaurantId, isNull);
+      expect(entry.channel, isNull);
+    });
+
+    test('nothing is saved before the match', () async {
+      await auth.signUp(name: 'A', email: 'a@b.test', password: 'secret123');
+      await container.read(swipeViewModelProvider.future);
+      viewModel()
+        ..choose(_byId('savory'))
+        ..like();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(history.saved, isEmpty);
+      expect(state().decisionId, isNull);
+    });
+
+    test('a guest saves nothing (R1)', () async {
+      await match();
+
+      expect(history.saved, isEmpty);
+    });
+  });
 
   test('starts at the root with its two options', () async {
     final initial = await container.read(swipeViewModelProvider.future);

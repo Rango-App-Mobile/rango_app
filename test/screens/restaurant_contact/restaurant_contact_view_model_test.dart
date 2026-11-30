@@ -14,6 +14,7 @@ import 'package:rango_app/data/restaurant_repository.dart';
 import 'package:rango_app/models/app_user.dart';
 import 'package:rango_app/models/delivery_links.dart';
 import 'package:rango_app/models/geo_point.dart';
+import 'package:rango_app/models/history_entry.dart';
 import 'package:rango_app/models/order_channel.dart';
 import 'package:rango_app/models/restaurant.dart';
 import 'package:rango_app/models/restaurant_contact_args.dart';
@@ -296,6 +297,33 @@ void main() {
 
       expect(history.saved, isEmpty);
       expect(launcher.opened, hasLength(1));
+    });
+
+    test('ordering completes the decision saved at the match', () async {
+      final history = FakeHistoryRepository(
+        entries: [
+          HistoryEntry(id: 'd1', foodId: 'pizza', decidedAt: DateTime(2026)),
+        ],
+      );
+      final (:container, launcher: _) = setUp_(
+        user: account,
+        history: history,
+      );
+      const fromMatch = RestaurantContactArgs(
+        restaurant: restaurant,
+        foodId: 'pizza',
+        decisionId: 'd1',
+      );
+      await settle(container, fromMatch);
+
+      await container
+          .read(restaurantContactViewModelProvider(fromMatch).notifier)
+          .orderDelivery();
+
+      final entry = (await history.fetchAll('u1')).single;
+      expect(entry.id, 'd1');
+      expect(entry.restaurantName, 'Cantina da Nona');
+      expect(entry.channel, OrderChannel.delivery);
     });
 
     test('the Histórico reloads with the new decision', () async {

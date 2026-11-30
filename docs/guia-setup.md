@@ -1283,9 +1283,8 @@ No Android Studio: _Run → Edit Configurations → Additional run args_ com
 - `String.fromEnvironment` é resolvido na compilação e vira constante. Não há
   arquivo `.env` lido em runtime nem pacote extra.
 - Sem `env.json` (CI, colega que acabou de clonar) o valor é `''`. O app
-  compila e roda; só a busca de restaurantes deve mostrar erro quando
-  `Env.hasPlacesKey` for falso. **Nunca** faça o app quebrar no boot por falta
-  da chave: o CI não tem chave.
+  compila, mas só mostra "Faltam as chaves do Firebase". `flutter test` precisa
+  passar sem chave: o CI não tem nenhuma.
 - Trocou o `env.json`? Hot reload não pega. Pare e rode de novo.
 
 > **A chave do Places no app não é segredo de verdade.** Tudo que é compilado

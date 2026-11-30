@@ -18,7 +18,8 @@ mixin _$SwipeState {
  FoodCategory get current;/// The two root options; empty once the game is on.
  List<FoodCategory> get options;/// The group, then every swiped card (liked or passed), in order.
  List<FoodCategory> get history;/// Null at the root; set once the user picks Salgado or Doce.
- LikeState? get game; FoodCategory? get result;
+ LikeState? get game; FoodCategory? get result;/// Id under which the match was saved, so the order can complete it.
+ String? get decisionId;
 /// Create a copy of SwipeState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +30,16 @@ $SwipeStateCopyWith<SwipeState> get copyWith => _$SwipeStateCopyWithImpl<SwipeSt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SwipeState&&(identical(other.current, current) || other.current == current)&&const DeepCollectionEquality().equals(other.options, options)&&const DeepCollectionEquality().equals(other.history, history)&&(identical(other.game, game) || other.game == game)&&(identical(other.result, result) || other.result == result));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SwipeState&&(identical(other.current, current) || other.current == current)&&const DeepCollectionEquality().equals(other.options, options)&&const DeepCollectionEquality().equals(other.history, history)&&(identical(other.game, game) || other.game == game)&&(identical(other.result, result) || other.result == result)&&(identical(other.decisionId, decisionId) || other.decisionId == decisionId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,current,const DeepCollectionEquality().hash(options),const DeepCollectionEquality().hash(history),game,result);
+int get hashCode => Object.hash(runtimeType,current,const DeepCollectionEquality().hash(options),const DeepCollectionEquality().hash(history),game,result,decisionId);
 
 @override
 String toString() {
-  return 'SwipeState(current: $current, options: $options, history: $history, game: $game, result: $result)';
+  return 'SwipeState(current: $current, options: $options, history: $history, game: $game, result: $result, decisionId: $decisionId)';
 }
 
 
@@ -49,7 +50,7 @@ abstract mixin class $SwipeStateCopyWith<$Res>  {
   factory $SwipeStateCopyWith(SwipeState value, $Res Function(SwipeState) _then) = _$SwipeStateCopyWithImpl;
 @useResult
 $Res call({
- FoodCategory current, List<FoodCategory> options, List<FoodCategory> history, LikeState? game, FoodCategory? result
+ FoodCategory current, List<FoodCategory> options, List<FoodCategory> history, LikeState? game, FoodCategory? result, String? decisionId
 });
 
 
@@ -66,14 +67,15 @@ class _$SwipeStateCopyWithImpl<$Res>
 
 /// Create a copy of SwipeState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? current = null,Object? options = null,Object? history = null,Object? game = freezed,Object? result = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? current = null,Object? options = null,Object? history = null,Object? game = freezed,Object? result = freezed,Object? decisionId = freezed,}) {
   return _then(_self.copyWith(
 current: null == current ? _self.current : current // ignore: cast_nullable_to_non_nullable
 as FoodCategory,options: null == options ? _self.options : options // ignore: cast_nullable_to_non_nullable
 as List<FoodCategory>,history: null == history ? _self.history : history // ignore: cast_nullable_to_non_nullable
 as List<FoodCategory>,game: freezed == game ? _self.game : game // ignore: cast_nullable_to_non_nullable
 as LikeState?,result: freezed == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
-as FoodCategory?,
+as FoodCategory?,decisionId: freezed == decisionId ? _self.decisionId : decisionId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 /// Create a copy of SwipeState
@@ -191,10 +193,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( FoodCategory current,  List<FoodCategory> options,  List<FoodCategory> history,  LikeState? game,  FoodCategory? result)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( FoodCategory current,  List<FoodCategory> options,  List<FoodCategory> history,  LikeState? game,  FoodCategory? result,  String? decisionId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SwipeState() when $default != null:
-return $default(_that.current,_that.options,_that.history,_that.game,_that.result);case _:
+return $default(_that.current,_that.options,_that.history,_that.game,_that.result,_that.decisionId);case _:
   return orElse();
 
 }
@@ -212,10 +214,10 @@ return $default(_that.current,_that.options,_that.history,_that.game,_that.resul
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( FoodCategory current,  List<FoodCategory> options,  List<FoodCategory> history,  LikeState? game,  FoodCategory? result)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( FoodCategory current,  List<FoodCategory> options,  List<FoodCategory> history,  LikeState? game,  FoodCategory? result,  String? decisionId)  $default,) {final _that = this;
 switch (_that) {
 case _SwipeState():
-return $default(_that.current,_that.options,_that.history,_that.game,_that.result);case _:
+return $default(_that.current,_that.options,_that.history,_that.game,_that.result,_that.decisionId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -232,10 +234,10 @@ return $default(_that.current,_that.options,_that.history,_that.game,_that.resul
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( FoodCategory current,  List<FoodCategory> options,  List<FoodCategory> history,  LikeState? game,  FoodCategory? result)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( FoodCategory current,  List<FoodCategory> options,  List<FoodCategory> history,  LikeState? game,  FoodCategory? result,  String? decisionId)?  $default,) {final _that = this;
 switch (_that) {
 case _SwipeState() when $default != null:
-return $default(_that.current,_that.options,_that.history,_that.game,_that.result);case _:
+return $default(_that.current,_that.options,_that.history,_that.game,_that.result,_that.decisionId);case _:
   return null;
 
 }
@@ -247,7 +249,7 @@ return $default(_that.current,_that.options,_that.history,_that.game,_that.resul
 
 
 class _SwipeState extends SwipeState {
-  const _SwipeState({required this.current, required final  List<FoodCategory> options, final  List<FoodCategory> history = const <FoodCategory>[], this.game, this.result}): _options = options,_history = history,super._();
+  const _SwipeState({required this.current, required final  List<FoodCategory> options, final  List<FoodCategory> history = const <FoodCategory>[], this.game, this.result, this.decisionId}): _options = options,_history = history,super._();
   
 
 /// The root, then the group the user picked (Salgado or Doce).
@@ -273,6 +275,8 @@ class _SwipeState extends SwipeState {
 /// Null at the root; set once the user picks Salgado or Doce.
 @override final  LikeState? game;
 @override final  FoodCategory? result;
+/// Id under which the match was saved, so the order can complete it.
+@override final  String? decisionId;
 
 /// Create a copy of SwipeState
 /// with the given fields replaced by the non-null parameter values.
@@ -284,16 +288,16 @@ _$SwipeStateCopyWith<_SwipeState> get copyWith => __$SwipeStateCopyWithImpl<_Swi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SwipeState&&(identical(other.current, current) || other.current == current)&&const DeepCollectionEquality().equals(other._options, _options)&&const DeepCollectionEquality().equals(other._history, _history)&&(identical(other.game, game) || other.game == game)&&(identical(other.result, result) || other.result == result));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SwipeState&&(identical(other.current, current) || other.current == current)&&const DeepCollectionEquality().equals(other._options, _options)&&const DeepCollectionEquality().equals(other._history, _history)&&(identical(other.game, game) || other.game == game)&&(identical(other.result, result) || other.result == result)&&(identical(other.decisionId, decisionId) || other.decisionId == decisionId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,current,const DeepCollectionEquality().hash(_options),const DeepCollectionEquality().hash(_history),game,result);
+int get hashCode => Object.hash(runtimeType,current,const DeepCollectionEquality().hash(_options),const DeepCollectionEquality().hash(_history),game,result,decisionId);
 
 @override
 String toString() {
-  return 'SwipeState(current: $current, options: $options, history: $history, game: $game, result: $result)';
+  return 'SwipeState(current: $current, options: $options, history: $history, game: $game, result: $result, decisionId: $decisionId)';
 }
 
 
@@ -304,7 +308,7 @@ abstract mixin class _$SwipeStateCopyWith<$Res> implements $SwipeStateCopyWith<$
   factory _$SwipeStateCopyWith(_SwipeState value, $Res Function(_SwipeState) _then) = __$SwipeStateCopyWithImpl;
 @override @useResult
 $Res call({
- FoodCategory current, List<FoodCategory> options, List<FoodCategory> history, LikeState? game, FoodCategory? result
+ FoodCategory current, List<FoodCategory> options, List<FoodCategory> history, LikeState? game, FoodCategory? result, String? decisionId
 });
 
 
@@ -321,14 +325,15 @@ class __$SwipeStateCopyWithImpl<$Res>
 
 /// Create a copy of SwipeState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? current = null,Object? options = null,Object? history = null,Object? game = freezed,Object? result = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? current = null,Object? options = null,Object? history = null,Object? game = freezed,Object? result = freezed,Object? decisionId = freezed,}) {
   return _then(_SwipeState(
 current: null == current ? _self.current : current // ignore: cast_nullable_to_non_nullable
 as FoodCategory,options: null == options ? _self._options : options // ignore: cast_nullable_to_non_nullable
 as List<FoodCategory>,history: null == history ? _self._history : history // ignore: cast_nullable_to_non_nullable
 as List<FoodCategory>,game: freezed == game ? _self.game : game // ignore: cast_nullable_to_non_nullable
 as LikeState?,result: freezed == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
-as FoodCategory?,
+as FoodCategory?,decisionId: freezed == decisionId ? _self.decisionId : decisionId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

@@ -33,8 +33,7 @@ dele é gravado.
 
 O provider padrão do `AuthRepository` é o Firebase. O `FakeAuthRepository`
 (sempre o mesmo usuário anônimo, `fake-uid`) é usado nos testes, que sempre
-sobrescrevem `authRepositoryProvider`, e pelo `main.dart` quando não há chave
-do Firebase (próxima seção).
+sobrescrevem `authRepositoryProvider`.
 
 ## Regras de segurança do Firestore
 
@@ -68,9 +67,9 @@ O login com Google e Apple, e os passos no console para ele funcionar, estão em
 
 - `DefaultFirebaseOptions.currentPlatform` devolve `null` quando o `env.json`
   não tem a chave da plataforma. Aí o `main.dart` não chama
-  `Firebase.initializeApp` e sobrescreve `authRepositoryProvider` com o
-  `FakeAuthRepository`: o app abre como visitante falso, sem rede. É o caso do
-  CI e de um clone novo.
+  `Firebase.initializeApp` e mostra só o `MissingKeysApp` ("Faltam as chaves do
+  Firebase"). Os testes, no CI e em um clone novo, rodam sem chave porque
+  sobrescrevem os repositórios.
 - Não existe `google-services.json` nem `GoogleService-Info.plist`: o Firebase
   é inicializado só pelas opções em Dart, sem o plugin Gradle
   `com.google.gms.google-services`. Os dois nomes estão no `.gitignore`.

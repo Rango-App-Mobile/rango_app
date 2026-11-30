@@ -97,6 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/result',
         parentNavigatorKey: rootKey,
         builder: (context, state) => ResultScreen(
+          decisionId: state.uri.queryParameters['decision'],
           pathIds: (state.uri.queryParameters['path'] ?? '')
               .split(',')
               .where((id) => id.isNotEmpty)
@@ -130,6 +131,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootKey,
         builder: (context, state) => RestaurantsScreen(
           categoryId: state.uri.queryParameters['category'],
+          decisionId: state.uri.queryParameters['decision'],
         ),
       ),
       // Pushed from the map with the chosen restaurant in `extra`, so popping

@@ -82,7 +82,9 @@ class _Detail extends StatelessWidget {
               spacing: AppSpace.md,
               children: [
                 RangoButton(
-                  label: 'Pedir de novo',
+                  label: state.entry.restaurantName == null
+                      ? 'Escolher onde pedir'
+                      : 'Pedir de novo',
                   icon: Icons.shopping_bag_outlined,
                   expand: true,
                   onPressed: seeRestaurants,

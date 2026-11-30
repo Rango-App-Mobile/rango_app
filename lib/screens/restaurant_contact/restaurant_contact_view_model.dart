@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rango_app/core/error/failure.dart';
-import 'package:rango_app/data/auth_repository.dart';
 import 'package:rango_app/data/delivery_link_repository.dart';
 import 'package:rango_app/data/external_link_launcher.dart';
 import 'package:rango_app/data/history_repository.dart';
 import 'package:rango_app/data/restaurant_repository.dart';
-import 'package:rango_app/models/app_user.dart';
 import 'package:rango_app/models/history_entry.dart';
 import 'package:rango_app/models/order_channel.dart';
 import 'package:rango_app/models/restaurant_contact_args.dart';
@@ -81,26 +79,17 @@ class RestaurantContactViewModel extends Notifier<RestaurantContactState> {
 
   bool _saved = false;
 
-  /// The first order or call of this screen goes to the Histórico, only for
-  /// an account user (R1). The repository never throws and does not wait
-  /// for the server, so this does not hold the order up.
+  /// The first order or call of this screen completes the decision saved at
+  /// the match with the restaurant. The recorder never throws and does not
+  /// wait for the server, so this does not hold the order up.
   Future<void> _saveDecision(OrderChannel channel) async {
     final foodId = args.foodId;
     if (_saved || foodId == null) return;
     _saved = true;
-    final history = ref.read(historyRepositoryProvider);
-    final AppUser user;
-    try {
-      user = await ref.read(authRepositoryProvider).ensureSignedIn();
-    } on Failure {
-      return; // Without a user there is no Histórico to save to.
-    }
-    if (user.isAnonymous) return;
     final restaurant = args.restaurant;
-    await history.save(
-      user.uid,
+    await ref.read(decisionRecorderProvider)(
       HistoryEntry(
-        id: '',
+        id: args.decisionId ?? '',
         foodId: foodId,
         restaurantId: restaurant.placeId,
         restaurantName: restaurant.name,
@@ -109,7 +98,6 @@ class RestaurantContactViewModel extends Notifier<RestaurantContactState> {
         decidedAt: DateTime.now(),
       ),
     );
-    if (ref.mounted) ref.invalidate(historyEntriesProvider);
   }
 
   void acknowledgeOpenFailed() {

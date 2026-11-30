@@ -9,8 +9,8 @@ import 'package:rango_app/core/config/env.dart';
 /// from `env.json` through [Env]: do not run `flutterfire configure`, it would
 /// overwrite this file with literal keys (`docs/auth.md`).
 abstract final class DefaultFirebaseOptions {
-  /// Null when `env.json` has no key for the current platform (CI, a fresh
-  /// clone): the app then runs without Firebase, on fakes.
+  /// Null when `env.json` has no key for the current platform: the app then
+  /// only says the keys are missing (`main.dart`).
   static FirebaseOptions? get currentPlatform {
     if (kIsWeb) {
       throw UnsupportedError('Rango runs only on Android and iOS.');

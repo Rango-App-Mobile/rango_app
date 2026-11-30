@@ -20,8 +20,7 @@ abstract interface class AccountRepository {
   Future<void> deleteData(String uid);
 }
 
-/// Real Firestore by default; `main.dart` swaps in the fake when Firebase is
-/// not configured, and tests override this provider.
+/// Real Firestore by default; tests override this provider.
 final accountRepositoryProvider = Provider<AccountRepository>(
   (ref) => FirestoreAccountRepository(FirebaseFirestore.instance),
 );
